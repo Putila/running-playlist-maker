@@ -4,7 +4,11 @@ import {
   parsePace,
   calculateSegmentTime,
   generateDefaultPaces,
+  parseTime,
+  formatTotalTime,
+  calculateElevationPerKm,
 } from '../pace.ts';
+import type { TrackPoint } from '../../types/index.ts';
 
 // ---------------------------------------------------------------------------
 // formatPace
@@ -171,5 +175,131 @@ describe('generateDefaultPaces', () => {
     for (let i = 0; i < paces.length; i++) {
       expect(paces[i].kmIndex).toBe(i);
     }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// parseTime
+// ---------------------------------------------------------------------------
+
+describe('parseTime', () => {
+  it('parses "1:30:00" to 5400 seconds', () => {
+    expect(parseTime('1:30:00')).toBe(5400);
+  });
+
+  it('parses "2:00" to 7200 seconds', () => {
+    expect(parseTime('2:00')).toBe(7200);
+  });
+
+  it('parses "0:45:30" to 2730 seconds', () => {
+    expect(parseTime('0:45:30')).toBe(2730);
+  });
+
+  it('parses "3:30:00" to 12600 seconds', () => {
+    expect(parseTime('3:30:00')).toBe(12600);
+  });
+
+  it('parses "1:00" to 3600 seconds', () => {
+    expect(parseTime('1:00')).toBe(3600);
+  });
+
+  it('throws on invalid format (no colon)', () => {
+    expect(() => parseTime('12345')).toThrow('Invalid time format');
+  });
+
+  it('throws on too many colons', () => {
+    expect(() => parseTime('1:2:3:4')).toThrow('Invalid time format');
+  });
+
+  it('throws on non-numeric values', () => {
+    expect(() => parseTime('a:bc:de')).toThrow('Invalid time format');
+  });
+
+  it('throws on seconds >= 60 in H:MM:SS format', () => {
+    expect(() => parseTime('1:30:60')).toThrow('Invalid time format');
+  });
+
+  it('throws on minutes >= 60 in H:MM:SS format', () => {
+    expect(() => parseTime('1:60:00')).toThrow('Invalid time format');
+  });
+
+  it('throws on minutes >= 60 in H:MM format', () => {
+    expect(() => parseTime('1:60')).toThrow('Invalid time format');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// formatTotalTime
+// ---------------------------------------------------------------------------
+
+describe('formatTotalTime', () => {
+  it('formats 5400 seconds as "1:30:00"', () => {
+    expect(formatTotalTime(5400)).toBe('1:30:00');
+  });
+
+  it('formats 7200 seconds as "2:00:00"', () => {
+    expect(formatTotalTime(7200)).toBe('2:00:00');
+  });
+
+  it('formats 0 seconds as "0:00:00"', () => {
+    expect(formatTotalTime(0)).toBe('0:00:00');
+  });
+
+  it('formats 3661 seconds as "1:01:01"', () => {
+    expect(formatTotalTime(3661)).toBe('1:01:01');
+  });
+
+  it('formats 12600 seconds as "3:30:00"', () => {
+    expect(formatTotalTime(12600)).toBe('3:30:00');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// calculateElevationPerKm
+// ---------------------------------------------------------------------------
+
+describe('calculateElevationPerKm', () => {
+  it('returns empty array for empty track points', () => {
+    expect(calculateElevationPerKm([], 5)).toEqual([]);
+  });
+
+  it('returns empty array for 0 km', () => {
+    const points: TrackPoint[] = [
+      { lat: 0, lon: 0, elevation: 100, distanceFromStart: 0 },
+    ];
+    expect(calculateElevationPerKm(points, 0)).toEqual([]);
+  });
+
+  it('returns correct gain/loss for simple uphill and downhill', () => {
+    const points: TrackPoint[] = [
+      { lat: 0, lon: 0, elevation: 100, distanceFromStart: 0 },
+      { lat: 0, lon: 0, elevation: 150, distanceFromStart: 500 },
+      { lat: 0, lon: 0, elevation: 200, distanceFromStart: 1000 },
+      { lat: 0, lon: 0, elevation: 180, distanceFromStart: 1500 },
+      { lat: 0, lon: 0, elevation: 150, distanceFromStart: 2000 },
+    ];
+
+    const result = calculateElevationPerKm(points, 2);
+    expect(result).toHaveLength(2);
+
+    // First km: 100 -> 150 -> 200 = +100m gain, 0m loss
+    expect(result[0].gain).toBeCloseTo(100, 5);
+    expect(result[0].loss).toBeCloseTo(0, 5);
+
+    // Second km: 200 -> 180 -> 150 = 0m gain, 50m loss
+    expect(result[1].gain).toBeCloseTo(0, 5);
+    expect(result[1].loss).toBeCloseTo(50, 5);
+  });
+
+  it('handles partial last km', () => {
+    const points: TrackPoint[] = [
+      { lat: 0, lon: 0, elevation: 100, distanceFromStart: 0 },
+      { lat: 0, lon: 0, elevation: 120, distanceFromStart: 500 },
+      { lat: 0, lon: 0, elevation: 140, distanceFromStart: 1000 },
+      { lat: 0, lon: 0, elevation: 130, distanceFromStart: 1500 },
+    ];
+
+    const result = calculateElevationPerKm(points, 1.5);
+    expect(result).toHaveLength(2); // ceil(1.5) = 2 segments
   });
 });

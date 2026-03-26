@@ -32,11 +32,24 @@ const SONG_COLORS = [
   '#A3E4D7', '#FAD7A0', '#A9CCE3', '#D5F5E3', '#FADBD8',
 ];
 
+const TILE_ATTRIBUTIONS: Record<string, string> = {
+  'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png':
+    '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png':
+    '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',
+  'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png':
+    '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://opentopomap.org">OpenTopoMap</a>',
+};
+
+const DEFAULT_TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+
 interface RouteMapProps {
   trackPoints: TrackPoint[];
   waypoints?: GpxWaypoint[];
   songPlacements?: SongPlacement[];
   segments?: KilometerSegment[];
+  tileLayerUrl?: string;
+  showTiles?: boolean;
 }
 
 /**
@@ -92,6 +105,8 @@ export default function RouteMap({
   waypoints,
   songPlacements,
   segments,
+  tileLayerUrl,
+  showTiles = true,
 }: RouteMapProps) {
   if (trackPoints.length === 0) {
     return (
@@ -107,16 +122,27 @@ export default function RouteMap({
 
   const center = routePositions[Math.floor(routePositions.length / 2)];
 
+  const activeTileUrl = tileLayerUrl || DEFAULT_TILE_URL;
+  const attribution = TILE_ATTRIBUTIONS[activeTileUrl] || TILE_ATTRIBUTIONS[DEFAULT_TILE_URL];
+
   return (
     <MapContainer
       center={center}
       zoom={13}
-      style={{ height: '100%', width: '100%', minHeight: 300 }}
+      style={{
+        height: '100%',
+        width: '100%',
+        minHeight: 300,
+        background: showTiles ? undefined : '#ffffff',
+      }}
     >
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-      />
+      {showTiles && (
+        <TileLayer
+          key={activeTileUrl}
+          attribution={attribution}
+          url={activeTileUrl}
+        />
+      )}
 
       <FitBounds trackPoints={trackPoints} />
 

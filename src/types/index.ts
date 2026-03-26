@@ -23,6 +23,7 @@ export interface Song {
   artist: string;
   albumArt: string; // url
   durationMs: number;
+  uri: string; // e.g. "spotify:track:abc123"
 }
 
 export interface SongPlacement {
@@ -45,4 +46,7 @@ export interface SpotifyPlaylist {
   name: string;
   imageUrl: string;
   trackCount: number;
+  snapshotId: string;
 }
+
+export type MapViewMode = 'map' | 'routeOnly' | 'linear';

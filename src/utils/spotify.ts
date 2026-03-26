@@ -43,7 +43,7 @@ function base64UrlEncode(bytes: Uint8Array): string {
 // Auth flow
 // ---------------------------------------------------------------------------
 
-const SCOPES = 'playlist-read-private playlist-read-collaborative';
+const SCOPES = 'playlist-read-private playlist-read-collaborative playlist-modify-public playlist-modify-private';
 
 /**
  * Build the Spotify authorization URL using the PKCE flow (S256).
@@ -130,6 +130,7 @@ interface SpotifyPlaylistsResponse {
     name: string;
     images: { url: string }[];
     tracks: { total: number };
+    snapshot_id: string;
   }[];
   next: string | null;
 }
@@ -138,6 +139,7 @@ interface SpotifyTrackItem {
   track: {
     id: string;
     name: string;
+    uri: string;
     artists: { name: string }[];
     album: { images: { url: string }[] };
     duration_ms: number;
@@ -177,6 +179,7 @@ export async function fetchUserPlaylists(
         name: item.name,
         imageUrl: item.images?.[0]?.url ?? '',
         trackCount: item.tracks.total,
+        snapshotId: item.snapshot_id,
       });
     }
 
@@ -221,6 +224,7 @@ export async function fetchPlaylistTracks(
         artist: item.track.artists.map((a) => a.name).join(', '),
         albumArt: item.track.album.images?.[0]?.url ?? '',
         durationMs: item.track.duration_ms,
+        uri: item.track.uri,
       });
     }
 
@@ -228,4 +232,98 @@ export async function fetchPlaylistTracks(
   }
 
   return songs;
+}
+
+// ---------------------------------------------------------------------------
+// Playlist modification
+// ---------------------------------------------------------------------------
+
+/**
+ * Replace the entire track list of a Spotify playlist with the given URIs,
+ * effectively reordering (and/or adding/removing) tracks.
+ *
+ * Uses `PUT /v1/playlists/{playlistId}/tracks`.
+ * Returns the new snapshot_id.
+ */
+export async function reorderPlaylistOnSpotify(
+  token: string,
+  playlistId: string,
+  songUris: string[],
+): Promise<string> {
+  const response = await fetch(
+    `https://api.spotify.com/v1/playlists/${playlistId}/tracks`,
+    {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ uris: songUris }),
+    },
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      `Failed to reorder playlist tracks (${response.status})`,
+    );
+  }
+
+  const data = (await response.json()) as { snapshot_id: string };
+  return data.snapshot_id;
+}
+
+// ---------------------------------------------------------------------------
+// Search
+// ---------------------------------------------------------------------------
+
+interface SpotifySearchResponse {
+  tracks: {
+    items: {
+      id: string;
+      name: string;
+      uri: string;
+      artists: { name: string }[];
+      album: { images: { url: string }[] };
+      duration_ms: number;
+    }[];
+  };
+}
+
+/**
+ * Search for tracks on Spotify.
+ *
+ * Uses `GET /v1/search?q={query}&type=track&limit={limit}`.
+ */
+export async function searchTracks(
+  token: string,
+  query: string,
+  limit?: number,
+): Promise<Song[]> {
+  const params = new URLSearchParams({
+    q: query,
+    type: 'track',
+    limit: String(limit ?? 20),
+  });
+
+  const response = await fetch(
+    `https://api.spotify.com/v1/search?${params.toString()}`,
+    {
+      headers: { Authorization: `Bearer ${token}` },
+    },
+  );
+
+  if (!response.ok) {
+    throw new Error(`Failed to search tracks (${response.status})`);
+  }
+
+  const data = (await response.json()) as SpotifySearchResponse;
+
+  return data.tracks.items.map((item) => ({
+    id: item.id,
+    name: item.name,
+    artist: item.artists.map((a) => a.name).join(', '),
+    albumArt: item.album.images?.[0]?.url ?? '',
+    durationMs: item.duration_ms,
+    uri: item.uri,
+  }));
 }

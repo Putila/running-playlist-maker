@@ -4,7 +4,7 @@ import { fetchUserPlaylists, fetchPlaylistTracks } from '../../utils/spotify.ts'
 
 interface PlaylistBrowserProps {
   token: string;
-  onSelectPlaylist: (songs: Song[]) => void;
+  onSelectPlaylist: (songs: Song[], playlistId: string) => void;
 }
 
 export default function PlaylistBrowser({
@@ -46,7 +46,7 @@ export default function PlaylistBrowser({
       setLoadingTracks(playlist.id);
       try {
         const songs = await fetchPlaylistTracks(token, playlist.id);
-        onSelectPlaylist(songs);
+        onSelectPlaylist(songs, playlist.id);
       } catch (err) {
         setError(
           err instanceof Error ? err.message : 'Failed to load tracks',

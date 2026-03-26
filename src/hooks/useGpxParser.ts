@@ -9,20 +9,41 @@ interface UseGpxParserResult {
   error: string | null;
 }
 
-export function useGpxParser(file: File | null): UseGpxParserResult {
+export function useGpxParser(input: File | string | null): UseGpxParserResult {
   const [trackPoints, setTrackPoints] = useState<TrackPoint[]>([]);
   const [waypoints, setWaypoints] = useState<GpxWaypoint[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!file) {
+    if (!input) {
       setTrackPoints([]);
       setWaypoints([]);
       setError(null);
       return;
     }
 
+    // If the input is a raw GPX string, parse it directly
+    if (typeof input === 'string') {
+      setLoading(true);
+      setError(null);
+      try {
+        const parsed = parseGpxFile(input);
+        setTrackPoints(parsed.trackPoints);
+        setWaypoints(parsed.waypoints);
+      } catch (err) {
+        setError(
+          err instanceof Error ? err.message : 'Failed to parse GPX string',
+        );
+        setTrackPoints([]);
+        setWaypoints([]);
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
+    // Input is a File -- read via FileReader
     let cancelled = false;
     setLoading(true);
     setError(null);
@@ -54,12 +75,12 @@ export function useGpxParser(file: File | null): UseGpxParserResult {
       setLoading(false);
     };
 
-    reader.readAsText(file);
+    reader.readAsText(input);
 
     return () => {
       cancelled = true;
     };
-  }, [file]);
+  }, [input]);
 
   return { trackPoints, waypoints, loading, error };
 }

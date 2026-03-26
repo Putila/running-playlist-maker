@@ -5,7 +5,6 @@ import {
 } from '../songPlacement.ts';
 import type {
   TrackPoint,
-  KilometerSegment,
   PaceEntry,
   Song,
 } from '../../types/index.ts';
@@ -39,6 +38,7 @@ function makeSong(id: string, durationMs: number): Song {
     artist: 'Test Artist',
     albumArt: '',
     durationMs,
+    uri: `spotify:track:${id}`,
   };
 }
 

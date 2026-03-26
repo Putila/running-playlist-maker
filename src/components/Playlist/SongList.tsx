@@ -5,6 +5,7 @@ interface SongListProps {
   songs: Song[];
   placements?: SongPlacement[];
   onReorder?: (songs: Song[]) => void;
+  onDelete?: (songId: string) => void;
 }
 
 function formatDuration(ms: number): string {
@@ -14,7 +15,7 @@ function formatDuration(ms: number): string {
   return `${min}:${sec.toString().padStart(2, '0')}`;
 }
 
-export default function SongList({ songs, placements, onReorder }: SongListProps) {
+export default function SongList({ songs, placements, onReorder, onDelete }: SongListProps) {
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const dragNodeRef = useRef<HTMLElement | null>(null);
@@ -138,6 +139,15 @@ export default function SongList({ songs, placements, onReorder }: SongListProps
                   </span>
                 )}
               </div>
+              {onDelete && (
+                <button
+                  className="song-delete-btn"
+                  onClick={() => onDelete(song.id)}
+                  title="Remove song"
+                >
+                  &times;
+                </button>
+              )}
             </li>
           );
         })}
