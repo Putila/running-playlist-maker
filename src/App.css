@@ -1,0 +1,657 @@
+/* ===== App Layout ===== */
+
+.app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* ===== Header ===== */
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  height: 56px;
+  background: #1a1a2e;
+  color: #fff;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  z-index: 100;
+}
+
+.app-title {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0;
+  color: #fff;
+  letter-spacing: -0.3px;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* ===== Main Layout ===== */
+
+.app-layout {
+  display: grid;
+  grid-template-columns: 280px 1fr 300px;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* ===== Panels ===== */
+
+.panel {
+  overflow-y: auto;
+  border-right: 1px solid #e2e2e2;
+}
+
+.panel-left {
+  background: #f8f9fa;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.panel-center {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid #e2e2e2;
+  overflow: hidden;
+}
+
+.panel-right {
+  background: #f8f9fa;
+  padding: 16px;
+  border-right: none;
+}
+
+.panel-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 200px;
+  text-align: center;
+  color: #888;
+  font-size: 14px;
+  padding: 20px;
+}
+
+/* ===== Map ===== */
+
+.map-container {
+  flex: 1;
+  min-height: 350px;
+  position: relative;
+}
+
+.route-map-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 350px;
+  background: #eef2f7;
+  color: #888;
+  font-size: 15px;
+}
+
+.center-bottom {
+  border-top: 1px solid #e2e2e2;
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+/* ===== File Upload Zone ===== */
+
+.file-upload-zone {
+  border: 2px dashed #ccc;
+  border-radius: 8px;
+  padding: 20px;
+  text-align: center;
+  transition: border-color 0.2s, background 0.2s;
+  position: relative;
+}
+
+.file-upload-zone:hover {
+  border-color: #999;
+}
+
+.file-upload-zone-active {
+  border-color: #45B7D1;
+  background: rgba(69, 183, 209, 0.06);
+}
+
+.file-upload-zone-has-file {
+  border-style: solid;
+  border-color: #45B7D1;
+  background: rgba(69, 183, 209, 0.04);
+}
+
+.file-upload-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.file-upload-input {
+  display: none;
+}
+
+.file-upload-icon {
+  color: #999;
+}
+
+.file-upload-text {
+  font-size: 13px;
+  color: #666;
+  line-height: 1.4;
+}
+
+.file-upload-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.file-upload-filename {
+  font-weight: 600;
+  font-size: 14px;
+  color: #333;
+  word-break: break-all;
+}
+
+.file-upload-distance {
+  font-size: 13px;
+  color: #45B7D1;
+  font-weight: 500;
+}
+
+.file-upload-loading {
+  font-size: 13px;
+  color: #888;
+  margin-top: 8px;
+}
+
+.file-upload-error {
+  font-size: 13px;
+  color: #e74c3c;
+  margin-top: 8px;
+}
+
+/* ===== Buttons ===== */
+
+.btn-small {
+  padding: 4px 12px;
+  font-size: 12px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  background: #fff;
+  color: #555;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.btn-small:hover {
+  background: #f0f0f0;
+}
+
+.btn-change-file {
+  margin-top: 4px;
+}
+
+.btn-change-playlist {
+  margin-bottom: 12px;
+  width: 100%;
+}
+
+/* ===== Spotify Button ===== */
+
+.btn-spotify {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  border: none;
+  border-radius: 20px;
+  background: #1DB954;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+}
+
+.btn-spotify:hover {
+  background: #1ed760;
+  transform: scale(1.02);
+}
+
+.btn-spotify-connected {
+  background: #333;
+}
+
+.btn-spotify-connected:hover {
+  background: #555;
+}
+
+/* ===== Pace Editor ===== */
+
+.pace-editor h3 {
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #333;
+}
+
+.pace-set-all {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: #555;
+}
+
+.pace-set-all label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pace-input {
+  width: 52px;
+  padding: 3px 6px;
+  font-size: 13px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  text-align: center;
+  font-family: ui-monospace, Consolas, monospace;
+}
+
+.pace-input:focus {
+  outline: none;
+  border-color: #45B7D1;
+  box-shadow: 0 0 0 2px rgba(69, 183, 209, 0.2);
+}
+
+.pace-table-wrapper {
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.pace-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.pace-table th {
+  text-align: left;
+  padding: 4px 6px;
+  font-weight: 600;
+  color: #666;
+  border-bottom: 1px solid #ddd;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.pace-table td {
+  padding: 3px 6px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.pace-km-label {
+  font-weight: 500;
+  color: #555;
+}
+
+.pace-time {
+  color: #888;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12px;
+}
+
+.pace-total {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #ddd;
+  font-size: 14px;
+  color: #333;
+}
+
+/* ===== Elevation Profile ===== */
+
+.elevation-profile {
+  background: #fff;
+  border-radius: 6px;
+}
+
+.elevation-profile-empty {
+  text-align: center;
+  color: #aaa;
+  font-size: 13px;
+  padding: 20px;
+}
+
+/* ===== Playlist Browser ===== */
+
+.playlist-browser h3 {
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #333;
+}
+
+.loading-spinner {
+  text-align: center;
+  color: #888;
+  font-size: 13px;
+  padding: 20px 0;
+}
+
+.error-message {
+  color: #e74c3c;
+  font-size: 13px;
+  padding: 10px;
+  background: #fdf0ef;
+  border-radius: 4px;
+}
+
+.playlist-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.playlist-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border: 1px solid #e8e8e8;
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+  text-align: left;
+  transition: box-shadow 0.15s, border-color 0.15s;
+  width: 100%;
+}
+
+.playlist-card:hover {
+  border-color: #45B7D1;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.playlist-card:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.playlist-card-img {
+  width: 48px;
+  height: 48px;
+  border-radius: 4px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.playlist-card-img-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #eee;
+  color: #aaa;
+  font-size: 9px;
+}
+
+.playlist-card-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.playlist-card-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #333;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.playlist-card-count {
+  font-size: 11px;
+  color: #888;
+}
+
+/* ===== Song List ===== */
+
+.song-list h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #333;
+}
+
+.song-list-duration {
+  font-weight: 400;
+  font-size: 12px;
+  color: #888;
+}
+
+.song-list-empty {
+  color: #888;
+  font-size: 13px;
+  text-align: center;
+  padding: 20px 0;
+}
+
+.song-list-items {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.song-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  transition: background 0.1s;
+  cursor: default;
+}
+
+.song-item:hover {
+  background: rgba(0, 0, 0, 0.03);
+}
+
+.song-item-drag-over {
+  border-top: 2px solid #45B7D1;
+}
+
+.song-drag-handle {
+  cursor: grab;
+  color: #ccc;
+  font-size: 14px;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.song-drag-handle:active {
+  cursor: grabbing;
+}
+
+.song-album-art {
+  width: 36px;
+  height: 36px;
+  border-radius: 3px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.song-album-art-placeholder {
+  background: #eee;
+}
+
+.song-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.song-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: #333;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.song-artist {
+  font-size: 11px;
+  color: #888;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.song-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+}
+
+.song-duration {
+  font-size: 12px;
+  color: #888;
+  font-family: ui-monospace, Consolas, monospace;
+}
+
+.song-km {
+  font-size: 10px;
+  color: #45B7D1;
+  font-weight: 500;
+}
+
+/* ===== Timeline ===== */
+
+.timeline {
+  position: relative;
+}
+
+.timeline-empty {
+  text-align: center;
+  color: #aaa;
+  font-size: 13px;
+  padding: 12px;
+}
+
+.timeline-bar {
+  position: relative;
+  height: 32px;
+  background: #e8e8e8;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.timeline-song-block {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  transition: opacity 0.15s;
+}
+
+.timeline-song-block:hover {
+  opacity: 0.85;
+}
+
+.timeline-song-label {
+  padding: 0 6px;
+  font-size: 10px;
+  font-weight: 600;
+  color: rgba(0, 0, 0, 0.7);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.timeline-km-markers {
+  position: relative;
+  height: 20px;
+  margin-top: 2px;
+}
+
+.timeline-km-marker {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateX(-50%);
+}
+
+.timeline-km-tick {
+  width: 1px;
+  height: 6px;
+  background: #ccc;
+}
+
+.timeline-km-label {
+  font-size: 9px;
+  color: #999;
+}
+
+/* ===== Leaflet Overrides ===== */
+
+.km-marker-icon {
+  background: none !important;
+  border: none !important;
+}
+
+/* ===== Responsive ===== */
+
+@media (max-width: 1024px) {
+  .app-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .panel-left,
+  .panel-right {
+    border-right: none;
+    border-bottom: 1px solid #e2e2e2;
+  }
+
+  .map-container {
+    min-height: 300px;
+  }
+}
+
+@media (min-width: 1025px) and (max-width: 1399px) {
+  .app-layout {
+    grid-template-columns: 240px 1fr 260px;
+  }
+}
