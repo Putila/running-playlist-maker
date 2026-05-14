@@ -13,6 +13,7 @@ import SongList from './components/Playlist/SongList.tsx';
 import SongSearch from './components/Playlist/SongSearch.tsx';
 import Timeline from './components/Timeline/Timeline.tsx';
 import StartScreen from './components/StartScreen/StartScreen.tsx';
+import CoachScreen from './components/Coach/CoachScreen.tsx';
 
 import { useGpxParser } from './hooks/useGpxParser.ts';
 import { useSpotifyAuth } from './hooks/useSpotifyAuth.ts';
@@ -26,7 +27,7 @@ import type { RouteData } from './services/storage.ts';
 
 function App() {
   // --- App mode ---
-  const [appMode, setAppMode] = useState<'start' | 'planning'>('start');
+  const [appMode, setAppMode] = useState<'start' | 'planning' | 'coach'>('start');
 
   // --- Storage ---
   const storage = useStorage();
@@ -173,6 +174,10 @@ function App() {
     refreshSavedRoutes();
   }, [refreshSavedRoutes]);
 
+  const handleOpenCoach = useCallback(() => {
+    setAppMode('coach');
+  }, []);
+
   const handleDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -204,7 +209,7 @@ function App() {
       {/* Header */}
       <header className="app-header">
         <div className="header-left">
-          {appMode === 'planning' && (
+          {appMode !== 'start' && (
             <button className="btn-back-home" onClick={handleBackToHome}>
               &larr; Home
             </button>
@@ -229,8 +234,9 @@ function App() {
           onLoadGpxContent={handleLoadGpxContent}
           savedRoutes={savedRoutes}
           onDeleteRoute={handleDeleteRoute}
+          onOpenCoach={handleOpenCoach}
         />
-      ) : (
+      ) : appMode === 'planning' ? (
         /* Main content - planning mode */
         <div className="app-layout">
           {/* Left panel */}
@@ -396,6 +402,8 @@ function App() {
             )}
           </aside>
         </div>
+      ) : (
+        <CoachScreen />
       )}
     </div>
   );

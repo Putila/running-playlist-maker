@@ -10,6 +10,7 @@ interface StartScreenProps {
   onLoadGpxContent: (content: string, name: string) => void;
   savedRoutes: RouteData[];
   onDeleteRoute: (id: string) => void;
+  onOpenCoach: () => void;
 }
 
 export default function StartScreen({
@@ -20,6 +21,7 @@ export default function StartScreen({
   onLoadGpxContent,
   savedRoutes,
   onDeleteRoute,
+  onOpenCoach,
 }: StartScreenProps) {
   const [isDragging, setIsDragging] = useState(false);
   const [loadingExample, setLoadingExample] = useState(false);
@@ -105,10 +107,10 @@ export default function StartScreen({
       </div>
 
       {/* Two-column sections */}
-      <div className="start-sections">
-        {/* Left: Upload Route */}
-        <div className="start-section">
-          <h2 className="start-section-title">Upload Route</h2>
+        <div className="start-sections">
+          {/* Left: Upload Route */}
+          <div className="start-section">
+            <h2 className="start-section-title">Upload Route</h2>
           <div
             className={`start-upload-zone ${isDragging ? 'start-upload-zone-active' : ''}`}
             onDragOver={handleDragOver}
@@ -147,9 +149,9 @@ export default function StartScreen({
         </div>
 
         {/* Right: Saved Routes */}
-        <div className="start-section">
-          <h2 className="start-section-title">Your Routes</h2>
-          <div className="start-routes-list">
+          <div className="start-section">
+            <h2 className="start-section-title">Your Routes</h2>
+            <div className="start-routes-list">
             {savedRoutes.length === 0 ? (
               <div className="start-routes-empty">
                 <p>No saved routes yet</p>
@@ -167,6 +169,23 @@ export default function StartScreen({
                 />
               ))
             )}
+          </div>
+        </div>
+
+        <div className="start-section start-coach-section">
+          <h2 className="start-section-title">Running Coach</h2>
+          <div className="start-coach-card">
+            <p className="start-coach-copy">
+              Set a goal race, add your current mileage and pace, and get a week-by-week training plan.
+            </p>
+            <ul className="start-coach-list">
+              <li>Goal event type, date, and target time</li>
+              <li>Weekly mileage, long run, and easy pace</li>
+              <li>Plan summary with key workouts</li>
+            </ul>
+            <button className="btn-small btn-coach" onClick={onOpenCoach}>
+              Open Running Coach
+            </button>
           </div>
         </div>
       </div>
