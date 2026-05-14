@@ -1,6 +1,12 @@
 import { useMemo, useState } from 'react';
 import { formatPace, formatTotalTime, parsePace, parseTime } from '../../utils/pace.ts';
-import { generateTrainingPlan } from '../../utils/coach.ts';
+import {
+  addDays,
+  EVENT_DISTANCE_KM,
+  generateTrainingPlan,
+  parseLocalDate,
+  toIsoDateString,
+} from '../../utils/coach.ts';
 import type { CoachInput, GoalEventType, TrainingPlan } from '../../types/index.ts';
 import { useStorage } from '../../hooks/useStorage.ts';
 
@@ -25,32 +31,8 @@ const EVENT_LABELS: Record<GoalEventType, string> = {
   marathon: 'Marathon',
 };
 
-const EVENT_DISTANCE_KM: Record<GoalEventType, number> = {
-  '5k': 5,
-  '10k': 10,
-  half_marathon: 21.1,
-  marathon: 42.2,
-};
-
-const STORAGE_KEY = 'rpm_pref_coach_plan';
-
-function toIsoDateString(date: Date): string {
-  const year = date.getFullYear();
-  const month = `${date.getMonth() + 1}`.padStart(2, '0');
-  const day = `${date.getDate()}`.padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
-function parseLocalDate(value: string): Date {
-  const [year, month, day] = value.split('-').map(Number);
-  return new Date(year, month - 1, day);
-}
-
-function addDays(date: Date, days: number): Date {
-  const next = new Date(date);
-  next.setDate(next.getDate() + days);
-  return next;
-}
+const COACH_PLAN_KEY = 'coach_plan';
+const STORAGE_KEY = `rpm_pref_${COACH_PLAN_KEY}`;
 
 function getDefaultFormState(): CoachFormState {
   const today = new Date();
@@ -195,7 +177,7 @@ export default function CoachScreen() {
     try {
       const nextPlan = generateTrainingPlan(validation.input);
       setPlan(nextPlan);
-      storage.setPreference('coach_plan', JSON.stringify(formState)).catch(() => undefined);
+      storage.setPreference(COACH_PLAN_KEY, JSON.stringify(formState)).catch(() => undefined);
     } catch (error) {
       setErrors([
         error instanceof Error ? error.message : 'Unable to generate a plan with these inputs.',

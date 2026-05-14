@@ -4,7 +4,7 @@ import type { CoachInput, GoalEventType, TrainingPlan, TrainingWeek } from '../t
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const MS_PER_WEEK = 7 * MS_PER_DAY;
 
-const EVENT_DISTANCE_KM: Record<GoalEventType, number> = {
+export const EVENT_DISTANCE_KM: Record<GoalEventType, number> = {
   '5k': 5,
   '10k': 10,
   half_marathon: 21.1,
@@ -25,19 +25,19 @@ const PEAK_LONG_RUN_KM: Record<GoalEventType, number> = {
   marathon: 32,
 };
 
-function parseLocalDate(value: string): Date {
+export function parseLocalDate(value: string): Date {
   const [year, month, day] = value.split('-').map(Number);
   return new Date(year, month - 1, day);
 }
 
-function toIsoDateString(date: Date): string {
+export function toIsoDateString(date: Date): string {
   const year = date.getFullYear();
   const month = `${date.getMonth() + 1}`.padStart(2, '0');
   const day = `${date.getDate()}`.padStart(2, '0');
   return `${year}-${month}-${day}`;
 }
 
-function addDays(date: Date, days: number): Date {
+export function addDays(date: Date, days: number): Date {
   const next = new Date(date);
   next.setDate(next.getDate() + days);
   return next;
