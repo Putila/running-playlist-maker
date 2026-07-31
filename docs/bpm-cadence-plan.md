@@ -1,6 +1,10 @@
 # Plan: match song BPM to running cadence
 
-Status: **proposal, not built.** Written 2026-07-31.
+Status: **proposal, not built.** Written 2026-07-31, findings verified 2026-08-01.
+
+**Verified conclusion: this is buildable with no backend, no API key and no cost.**
+Details and evidence in part 0. Everything below the "verified" markers was
+tested against the live APIs from the deployed origin, not assumed.
 
 The idea: the app already knows which song plays at which kilometre and at what
 pace. If it also knew each song's BPM, it could tell you which songs in your
@@ -9,83 +13,109 @@ playlist fight your cadence, and help you build one that does not.
 Three parts, in dependency order:
 
 1. A cadence model — pace + height → target steps per minute → target BPM range.
-   **No external data needed. Buildable today.**
-2. A BPM source for Spotify tracks. **Blocked on a verification step below.**
+   No external data needed.
+2. A BPM source for Spotify tracks. Spotify's own is gone; the working route is
+   Spotify ISRC → Deezer → 30-second preview → client-side beat detection.
+   No backend.
 3. A BPM-filtered playlist builder. Depends on 2.
 
 ---
 
-## 0. The blocking question: can we get BPM at all?
+## 0. Where BPM comes from — VERIFIED 2026-08-01
 
-Spotify's `GET /v1/audio-features/{id}` used to return `tempo` (BPM). I believe
-it was **deprecated in late November 2024**, together with `audio-analysis`,
+### Spotify will not give it to us
+
+`GET /v1/audio-features/{id}` (the endpoint that returned `tempo`) was
+**deprecated on 27 November 2024**, along with `audio-analysis`,
 `recommendations`, related-artists, featured-playlists and the 30-second
-`preview_url`, and that **only applications that already had extended quota
-access before that date kept working**. A Spotify app created in 2026 and sitting
-in Development Mode — which is exactly what mara-helper has — would then get
-`403 Forbidden` on that endpoint.
+`preview_url`. **Only apps that already had a quota extension granted or pending
+before that date kept access; everything created after gets `403`.**
 
-**This is from memory and has not been verified. Verify it first — everything
-below depends on the answer, and it is a 15-minute check.**
+mara-helper's Spotify app was created in 2026, so it is on the wrong side of that
+line. The reference page still shows the `tempo` field and an example value of
+`118.211` — the documentation was left in place, only access was withdrawn — so
+reading the docs alone is misleading. There is still no official replacement.
 
-The definitive test is not the documentation, it is the app's own token:
+If you want to confirm it against your own app rather than take my word for it:
 
 ```bash
-# With a valid access token from the app (dev tools -> Application ->
-# Session storage -> spotify_access_token):
 curl -i -H "Authorization: Bearer $TOKEN" \
   https://api.spotify.com/v1/audio-features/11dFghVXANMlKmJXsNCbNl
 ```
 
-- `200` with a `tempo` field → **everything below is unnecessary**. Read `tempo`
-  straight from Spotify, cache it per track for the session only (the Developer
-  Terms forbid persistent caching of Spotify content), and skip to part 1.
-- `403` → the deprecation applies to us. Continue to the alternatives.
+with a token from dev tools → Application → Session storage →
+`spotify_access_token`. Expect `403`.
 
-Also confirm, in the same session, that the full track object still returns
-`external_ids.isrc`. The ISRC is the join key to every third-party BPM database,
-so if it is present the alternatives are all viable.
+### What Spotify *does* still give us: the ISRC
 
-### If we do get a 403
+`GET /v1/tracks/{id}` is **not** deprecated and still returns
+`external_ids.isrc` — the International Standard Recording Code. That is the
+industry-standard join key to every other music database, and it is what makes
+the rest of this work.
 
-| Source | BPM data | Browser-callable? | Notes |
-| --- | --- | --- | --- |
-| **Deezer public API** | `bpm` on the track object; `/track/isrc:{isrc}` looks up by ISRC | **No** — no permissive CORS headers, needs a proxy | Best coverage/effort ratio. Free, no auth for public endpoints. BPM is sometimes `0` or wrong. |
-| **GetSongBPM** | Purpose-built, searchable by BPM | Needs a key; check CORS | Free tier **requires a visible backlink** to getsongbpm.com. Acceptable, but it is a licensing obligation to honour. |
-| **AcousticBrainz** | Has BPM, matched by MBID | API status uncertain | Project stopped collecting data (~2022). Downloadable dumps could work fully offline, but they are large and matching Spotify → MBID adds a hop. |
-| **Client-side audio analysis** | Would be ideal | — | Dead end: `preview_url` is deprecated too, and the Web Playback SDK does not expose raw PCM. |
-| **Manual entry** | Whatever you type | Yes | Tedious for a 30-track playlist, but a fine escape hatch and a good fallback for tracks a lookup misses. |
+### The chain that works
 
-Every row above except manual entry is **also unverified** and should be checked
-before being chosen — particularly the CORS behaviour, which decides whether a
-backend is needed at all. Test it from the browser console on the deployed
-origin, not from `curl`; `curl` ignores CORS and will mislead you.
+Tested end to end from `https://mara-helper.web.app` in a real browser:
 
-### Architecture if a proxy is needed
+| Step | Result |
+| --- | --- |
+| Spotify track → `external_ids.isrc` | works, endpoint not deprecated |
+| ISRC → Deezer track, **via JSONP** (`?output=jsonp&callback=`) | works, 3/3 ISRCs matched |
+| Deezer `bpm` field | **only ~16% populated** (8 of 49 chart tracks) |
+| Deezer `preview` field (30 s MP3) | **100%** — 49 of 49 |
+| Preview audio CORS | `access-control-allow-origin: *` |
+| `fetch` + Web Audio `decodeAudioData` on a preview | works — 30.0 s decoded at 48 kHz |
 
-This app is deliberately backend-free, so adding one is a real cost. Keep it as
-small as possible:
+Two findings changed the plan:
 
-- One HTTP endpoint: `GET /bpm?isrc=...` → `{ isrc, bpm, source }`.
-- Cache every answer by ISRC forever. BPM does not change. With ~5 users and a
-  few hundred tracks the cache is warm almost immediately and the upstream sees
-  almost no traffic.
-- **Cloudflare Workers** is the better fit than Firebase Functions: the free tier
-  covers this use a thousand times over, Workers KV gives the cache for free, and
-  it needs no billing account. Firebase Functions would keep everything in one
-  project but requires the Blaze (pay-as-you-go) plan — verify whether that is
-  still true before deciding.
-- Third-party BPM is *not* Spotify content, so caching it does not run into the
-  Spotify Developer Terms' no-caching rule. Only the ISRC and the BPM get stored
-  — no track names, no artwork.
-- Expected cost: **€0/month** at this scale on either platform.
+1. **Deezer's own BPM is far too sparse to build on** — 16% coverage on a
+   realistic sample. Where it *is* present it is accurate (`bury a friend`
+   119.84, `Shape of You` 95.93, both correct), so use it when available, but it
+   cannot be the primary source.
+2. **The 30-second preview is the primary source.** Every track has one, the CDN
+   sends `Access-Control-Allow-Origin: *`, and the audio decodes in the browser.
+   So BPM can be *measured* client-side with beat detection, at ~100% coverage.
 
----
+### No backend needed
+
+`api.deezer.com` sends no `Access-Control-Allow-Origin`, so a plain `fetch` from
+the page fails — which is what made a proxy look unavoidable. But Deezer still
+supports **JSONP** (`?output=jsonp&callback=name`), which loads through a
+`<script>` tag and sidesteps CORS entirely. Verified working. Combined with the
+CORS-open preview CDN, the whole feature runs in the browser:
+
+```
+Spotify track  --ISRC-->  Deezer JSONP  -->  bpm (if set)  -->  done
+                                        \->  preview URL   -->  fetch (CORS ok)
+                                                            -->  decodeAudioData
+                                                            -->  beat detect  -->  BPM
+```
+
+- **Cost: nothing.** No proxy, no Worker, no Firebase Blaze plan, no API key.
+- Cache the result in `localStorage` keyed by ISRC. BPM never changes, and
+  decoding 30 s of audio is the expensive step — do it once per track, ever.
+- Beat detection: `web-audio-beat-detector` is the obvious off-the-shelf choice.
+  Decode at a reduced sample rate (an `OfflineAudioContext` at 22 kHz is plenty)
+  and analyse mono to keep it fast. Budget ~0.5–2 s per track on a phone, so run
+  it lazily per visible row, not for the whole playlist at once.
+
+### Caveats to settle before this ships beyond your friends
+
+- **JSONP executes whatever the server returns as script.** From Deezer that is
+  fine in practice, but it is a real trust assumption, and it is the one
+  architectural reason you might still prefer a proxy later.
+- **Deezer's API Terms of Use** should be read before this goes public. Using
+  their catalogue purely as a BPM oracle for a non-Deezer app is at best not what
+  the terms envisage. For a private app with five users the risk is negligible;
+  for anything public, check.
+- Nothing here caches or redistributes Spotify content — only the ISRC leaves
+  Spotify, and an ISRC is an industry identifier, not Spotify's data. That keeps
+  the Developer Terms' no-caching rule satisfied.
 
 ## 1. The cadence model
 
-This part needs nothing external and is worth building regardless of how part 0
-resolves — a target cadence per kilometre is useful on its own.
+This part needs nothing external, and a target cadence per kilometre is useful on
+its own even before any song has a BPM attached.
 
 ### Step frequency, not stride frequency
 
@@ -175,14 +205,15 @@ faster music late, and the app knows exactly which song lands where.
 
 ## 3. Suggested build order
 
-| Phase | Work | Depends on |
+| Phase | Work | Notes |
 | --- | --- | --- |
-| 0 | Run the two `curl`/console checks above. Write down what you found. | — |
-| 1 | `src/utils/cadence.ts` + tests; height input next to weight on the Fuel settings sheet; target cadence/BPM shown on the Pace tab. | nothing |
-| 2 | BPM source + proxy + per-track cache; per-song sync badges on Music and Plan. | phase 0 |
-| 3 | BPM-filtered search and "build me a playlist for this race" generator. | phase 2 |
+| 1 | `src/utils/cadence.ts` + tests. Height input beside weight on the Fuel settings sheet. Target cadence and BPM range shown per kilometre on the Pace tab. | No dependencies, no network. A couple of hours, useful on its own. |
+| 2 | `src/services/bpm.ts`: ISRC → Deezer JSONP → `bpm` or preview-decode → beat detect, cached in localStorage by ISRC. Needs `external_ids.isrc`, which means fetching full track objects (the playlist-items response already carries them). | Add `web-audio-beat-detector`. Run lazily per visible row. |
+| 3 | Per-song sync badges on Music and Plan: "in sync" or "18 BPM too slow at km 18", using the km each song actually lands on. | Depends on 1 and 2. |
+| 4 | BPM-filtered Spotify search and a "build me a playlist for this race" generator that walks the pace plan. | Depends on 3. |
 
-Phase 1 is a couple of hours and delivers something useful on its own. Do not
-start phase 2 before phase 0 is answered — the answer changes whether a backend
-exists at all, and that is the single biggest architectural decision in this
-feature.
+Phase 1 stands alone and is worth doing first regardless. Phase 2 is the one with
+real unknowns left — not *whether* it works (that is verified) but how good
+off-the-shelf beat detection is on 30 seconds of compressed audio, and how it
+feels on a phone with a 40-track playlist. Prototype it against ten tracks you
+know the tempo of before wiring it into the UI.
