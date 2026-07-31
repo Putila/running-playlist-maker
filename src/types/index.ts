@@ -51,6 +51,29 @@ export interface SpotifyPlaylist {
 
 export type MapViewMode = 'map' | 'routeOnly' | 'linear';
 
+/** Bottom-tab destinations. */
+export type TabId = 'route' | 'pace' | 'music' | 'fuel' | 'plan';
+
+/** The race being planned. Persisted between visits. */
+export interface RaceSetup {
+  raceName: string;
+  raceDateIso: string; // YYYY-MM-DD
+  raceStartTime: string; // HH:MM, 24-hour
+  targetTimeSeconds: number;
+  strategyId: string;
+}
+
+/** Athlete and weather inputs behind the fuelling and hydration plans. */
+export interface FuelSettings {
+  weightKg: number;
+  temperatureC: number;
+  humidityPct: number;
+  /** Measured sweat rate in L/h, or null to fall back on the estimate. */
+  sweatRateLPerH: number | null;
+  sweatSodiumMgPerL: number;
+  carbGramsPerServing: number;
+}
+
 export type GoalEventType = '5k' | '10k' | 'half_marathon' | 'marathon';
 
 export interface CoachInput {

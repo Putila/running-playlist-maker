@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Maskable icon: all meaningful content sits inside the middle 80% so
+       Android can crop it to any shape. -->
+  <rect width="512" height="512" fill="#0e1116"/>
+  <path d="M96 336c48-8 72-64 112-112s80-80 128-64 80 80 144 64"
+        fill="none" stroke="#FF6B35" stroke-width="34"
+        stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="208" cy="240" r="30" fill="#3BA3F5"/>
+  <circle cx="352" cy="192" r="30" fill="#F5B942"/>
+</svg>

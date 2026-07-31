@@ -1,73 +1,133 @@
-# React + TypeScript + Vite
+# mara-helper
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A phone-first race planner for a half marathon or marathon. Built around the
+**Helsinki Half Marathon, 22 August 2026**, but it works for any race you have a
+GPX file for.
 
-Currently, two official plugins are available:
+Live: <https://mara-helper.web.app>
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+It answers four questions:
 
-## React Compiler
+- **Where do I run?** Load a GPX route, see the course, elevation and every aid
+  station with the time you will reach it.
+- **How fast?** Set a target finish, pick a pacing strategy, and compare
+  scenarios side by side to see what each pace actually costs you.
+- **What do I eat and drink?** Carb loading for the days before, hydration from
+  the day before to the finish, and an in-race gel and drink schedule pinned to
+  the real drinking stations on your route.
+- **What am I listening to?** Import a Spotify playlist and see which song is
+  playing at which kilometre — and whether it runs out before the finish.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## The five tabs
 
-## Expanding the ESLint configuration
+| Tab | What it holds |
+| --- | --- |
+| **Route** | GPX upload, saved routes, map / route-only / linear views, elevation, aid stations with arrival clock times |
+| **Pace** | Target-finish stepper, presets, five pacing strategies, per-kilometre splits, and a Compare view with scenarios, a divergence chart, a pace band and Riegel equivalents |
+| **Music** | Spotify playlist import, coverage against race duration, tap-to-reorder running order, search, save back to Spotify |
+| **Fuel** | Hourly carb/fluid/sodium targets, the race schedule on the actual stations, 3-day carb loading, pre-race and in-race hydration |
+| **Plan** | Countdown, key numbers, one unified race timeline merging fuel + stations + songs, a derived race-day checklist, and a week-by-week training plan |
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+Everything you enter — target time, body weight, race date, checklist ticks — is
+kept in your browser's local storage, so it is all still there next time.
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## Install it on a phone
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+It is a PWA. Open the site, then **Share → Add to Home Screen** (iOS) or
+**Install app** (Android). It launches fullscreen with its own icon.
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Running it locally
+
+```bash
+npm install
+npm run dev          # http://127.0.0.1:5173
+npm run build        # type-check + production build to dist/
+npm run test         # unit tests (Vitest)
+npm run test:e2e     # end-to-end tests (Playwright, mobile + desktop)
+npx tsc -b --noEmit  # type-check only
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+The dev server binds IPv4 on purpose: Spotify rejects `localhost` as a redirect
+URI but allows `http://127.0.0.1`.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Spotify setup
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+The app uses **Authorization Code with PKCE**. There is no client secret and no
+backend — nothing but your browser ever holds a token.
+
+1. Create an app at <https://developer.spotify.com/dashboard>.
+2. Register **both** redirect URIs, exactly:
+   - `http://127.0.0.1:5173/` for local development
+   - `https://mara-helper.web.app/` for the deployed site
+3. Create a `.env` (gitignored) with your client ID:
+
+   ```
+   VITE_SPOTIFY_CLIENT_ID=your_client_id
+   VITE_SPOTIFY_REDIRECT_URI=http://127.0.0.1:5173/
+   ```
+
+   `.env.production` already overrides the redirect URI for deployed builds, so
+   a production build picks up the Firebase URL automatically.
+4. A new Spotify app is in **Development Mode**: only up to 25 users you add by
+   email in the dashboard can log in. Add your friends there.
+
+Scopes requested, and nothing more:
+`playlist-read-private playlist-read-collaborative playlist-modify-public playlist-modify-private`
+
+Access tokens are refreshed automatically before they expire, so a session
+survives longer than an hour and survives closing the tab.
+
+## Deploying
+
+```bash
+npm run build
+firebase deploy --only hosting
 ```
+
+`firebase.json` and `.firebaserc` are checked in and point at the `mara-helper`
+project. Hashed assets are cached for a year; `index.html` is not cached, so a
+deploy is picked up immediately.
+
+## A note on the nutrition numbers
+
+The fuelling and hydration guidance follows mainstream ACSM / Jeukendrup
+consensus ranges — carbohydrate by race duration, fluid from a modelled sweat
+rate, sodium from sweat concentration. It is general guidance, not individual
+medical or dietetic advice, and the app says so on every Fuel view.
+
+Two things worth knowing:
+
+- The sweat rate is **modelled** from your body mass, pace and the forecast
+  unless you measure it. The Fuel tab has a sweat-test calculator: weigh
+  yourself before and after a long run in similar weather, record what you
+  drink, and use the measured number instead. It beats the estimate outright.
+- Practise all of it in training. Nothing new on race day.
+
+## Project layout
+
+```
+src/
+  utils/           pure logic, all unit-tested
+    fueling.ts       carb loading, hydration, in-race targets
+    raceSchedule.ts  GPX waypoints -> aid stations -> fuel schedule
+    paceCompare.ts   scenarios, pace band, Riegel predictions
+    pacingStrategies.ts, pace.ts, timing.ts, geo.ts, gpx.ts, coach.ts
+    raceDates.ts     local-date and race-clock helpers
+    spotify.ts       PKCE auth, token refresh, 429 backoff, typed errors
+  state/RaceStore.tsx   single source of truth for the whole plan
+  components/
+    Shell/           header, bottom tab bar / side rail, race setup sheet
+    Screens/         one per tab
+    ui/              Icon, Segmented, Stepper, Sheet, Stat
+    Map/ Pace/ Fuel/ Plan/ Playlist/ Coach/
+  index.css        design tokens (light + dark), reset, shared primitives
+```
+
+`src/index.css` is the design system. Colours and sizes come from its custom
+properties only — no raw hex values in component CSS — which is what makes light
+mode work without a second set of rules.
+
+## Docs
+
+- [`docs/v1.1-plan.md`](docs/v1.1-plan.md), [`docs/v2.0-plan.md`](docs/v2.0-plan.md) — earlier plans
+- [`docs/bpm-cadence-plan.md`](docs/bpm-cadence-plan.md) — proposed BPM / cadence matching feature

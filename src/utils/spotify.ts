@@ -40,10 +40,105 @@ function base64UrlEncode(bytes: Uint8Array): string {
 }
 
 // ---------------------------------------------------------------------------
+// Token storage
+// ---------------------------------------------------------------------------
+
+/**
+ * A complete set of Spotify credentials.
+ *
+ * `expiresAt` is an absolute epoch-milliseconds timestamp, not a duration, so
+ * it stays meaningful after being persisted and read back later.
+ */
+export interface SpotifyTokens {
+  accessToken: string;
+  refreshToken: string | null;
+  expiresAt: number;
+}
+
+/**
+ * Storage keys used by this module.
+ *
+ * The access token stays in sessionStorage because it is short-lived and
+ * should not outlive the tab. The refresh token and expiry go to
+ * localStorage so that closing the tab on a phone does not end the session.
+ */
+const STORAGE_KEYS = {
+  accessToken: 'spotify_access_token',
+  codeVerifier: 'spotify_code_verifier',
+  refreshToken: 'spotify_refresh_token',
+  expiresAt: 'spotify_token_expires_at',
+} as const;
+
+/** Refresh the access token when it expires within this many milliseconds. */
+export const TOKEN_REFRESH_MARGIN_MS = 60_000;
+
+/**
+ * Persist a token set. The access token goes to sessionStorage; the refresh
+ * token and expiry go to localStorage.
+ */
+export function saveTokens(tokens: SpotifyTokens): void {
+  sessionStorage.setItem(STORAGE_KEYS.accessToken, tokens.accessToken);
+  localStorage.setItem(STORAGE_KEYS.expiresAt, String(tokens.expiresAt));
+  if (tokens.refreshToken) {
+    localStorage.setItem(STORAGE_KEYS.refreshToken, tokens.refreshToken);
+  }
+}
+
+/**
+ * Read the persisted token set.
+ *
+ * Returns null when neither an access token nor a refresh token is stored.
+ * The access token may be an empty string when only the refresh token
+ * survived (for example after the tab was closed and sessionStorage cleared),
+ * which signals that a refresh is needed before any API call.
+ */
+export function loadStoredTokens(): SpotifyTokens | null {
+  const accessToken = sessionStorage.getItem(STORAGE_KEYS.accessToken) ?? '';
+  const refreshToken = localStorage.getItem(STORAGE_KEYS.refreshToken);
+
+  if (!accessToken && !refreshToken) return null;
+
+  const rawExpiresAt = localStorage.getItem(STORAGE_KEYS.expiresAt);
+  const parsedExpiresAt = rawExpiresAt === null ? NaN : Number(rawExpiresAt);
+
+  return {
+    accessToken,
+    refreshToken,
+    expiresAt: Number.isFinite(parsedExpiresAt) ? parsedExpiresAt : 0,
+  };
+}
+
+/**
+ * Remove every stored Spotify credential, including the in-flight PKCE
+ * code_verifier. Used on logout and whenever a refresh fails.
+ */
+export function clearStoredTokens(): void {
+  sessionStorage.removeItem(STORAGE_KEYS.accessToken);
+  sessionStorage.removeItem(STORAGE_KEYS.codeVerifier);
+  localStorage.removeItem(STORAGE_KEYS.refreshToken);
+  localStorage.removeItem(STORAGE_KEYS.expiresAt);
+}
+
+/**
+ * Report whether an access token is missing, already expired, or will expire
+ * within `marginMs`. Pass `now` explicitly so callers stay deterministic.
+ */
+export function isAccessTokenExpiring(
+  tokens: SpotifyTokens,
+  now: number,
+  marginMs: number = TOKEN_REFRESH_MARGIN_MS,
+): boolean {
+  if (!tokens.accessToken) return true;
+  return tokens.expiresAt - now <= marginMs;
+}
+
+// ---------------------------------------------------------------------------
 // Auth flow
 // ---------------------------------------------------------------------------
 
 const SCOPES = 'playlist-read-private playlist-read-collaborative playlist-modify-public playlist-modify-private';
+
+const TOKEN_ENDPOINT = 'https://accounts.spotify.com/api/token';
 
 /**
  * Build the Spotify authorization URL using the PKCE flow (S256).
@@ -59,7 +154,7 @@ export async function getSpotifyAuthUrl(): Promise<string> {
   const redirectUri = import.meta.env.VITE_SPOTIFY_REDIRECT_URI as string;
 
   const codeVerifier = generateCodeVerifier();
-  sessionStorage.setItem('spotify_code_verifier', codeVerifier);
+  sessionStorage.setItem(STORAGE_KEYS.codeVerifier, codeVerifier);
 
   const codeChallenge = await generateCodeChallenge(codeVerifier);
 
@@ -76,15 +171,67 @@ export async function getSpotifyAuthUrl(): Promise<string> {
 }
 
 /**
- * Exchange an authorization code for an access token using PKCE.
+ * Turn a failed token-endpoint response into an Error.
  *
- * Reads the code_verifier from sessionStorage (stored during auth URL creation).
- * Stores the resulting access token in sessionStorage and returns it.
+ * The accounts endpoint reports problems as
+ * `{ error: "invalid_grant", error_description: "..." }`, which is a
+ * different shape from the Web API's error object.
  */
-export async function handleSpotifyCallback(code: string): Promise<string> {
+async function tokenEndpointError(
+  response: Response,
+  action: string,
+): Promise<Error> {
+  const body = await response.text().catch(() => '');
+  let detail = body;
+
+  try {
+    const parsed = JSON.parse(body) as {
+      error?: string;
+      error_description?: string;
+    };
+    detail = parsed.error_description ?? parsed.error ?? body;
+  } catch {
+    // Body was not JSON; fall back to the raw text.
+  }
+
+  return new Error(`Spotify ${action} failed (${response.status}): ${detail}`);
+}
+
+/**
+ * Read a successful token response into a SpotifyTokens object.
+ *
+ * `fallbackRefreshToken` is kept when the response omits `refresh_token`,
+ * which Spotify is allowed to do on a refresh.
+ */
+function readTokenResponse(
+  data: {
+    access_token: string;
+    refresh_token?: string;
+    expires_in?: number;
+  },
+  now: number,
+  fallbackRefreshToken: string | null,
+): SpotifyTokens {
+  return {
+    accessToken: data.access_token,
+    refreshToken: data.refresh_token ?? fallbackRefreshToken,
+    expiresAt: now + (data.expires_in ?? 3600) * 1000,
+  };
+}
+
+/**
+ * Exchange an authorization code for a token set using PKCE.
+ *
+ * Reads the code_verifier from sessionStorage (stored during auth URL
+ * creation), persists the resulting tokens and returns them.
+ */
+export async function handleSpotifyCallback(
+  code: string,
+  now: number = Date.now(),
+): Promise<SpotifyTokens> {
   const clientId = import.meta.env.VITE_SPOTIFY_CLIENT_ID as string;
   const redirectUri = import.meta.env.VITE_SPOTIFY_REDIRECT_URI as string;
-  const codeVerifier = sessionStorage.getItem('spotify_code_verifier');
+  const codeVerifier = sessionStorage.getItem(STORAGE_KEYS.codeVerifier);
 
   if (!codeVerifier) {
     throw new Error(
@@ -92,7 +239,7 @@ export async function handleSpotifyCallback(code: string): Promise<string> {
     );
   }
 
-  const response = await fetch('https://accounts.spotify.com/api/token', {
+  const response = await fetch(TOKEN_ENDPOINT, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
@@ -105,19 +252,233 @@ export async function handleSpotifyCallback(code: string): Promise<string> {
   });
 
   if (!response.ok) {
-    const errorBody = await response.text();
-    throw new Error(
-      `Spotify token exchange failed (${response.status}): ${errorBody}`,
-    );
+    throw await tokenEndpointError(response, 'token exchange');
   }
 
-  const data = (await response.json()) as { access_token: string };
-  const token = data.access_token;
+  const data = (await response.json()) as {
+    access_token: string;
+    refresh_token?: string;
+    expires_in?: number;
+    scope?: string;
+  };
 
-  sessionStorage.setItem('spotify_access_token', token);
-  sessionStorage.removeItem('spotify_code_verifier');
+  const tokens = readTokenResponse(data, now, null);
 
-  return token;
+  saveTokens(tokens);
+  sessionStorage.removeItem(STORAGE_KEYS.codeVerifier);
+
+  return tokens;
+}
+
+/**
+ * Exchange a refresh token for a fresh access token.
+ *
+ * Uses `grant_type=refresh_token` with the public client_id only; PKCE apps
+ * have no client secret. Spotify may omit `refresh_token` from the response,
+ * in which case the supplied `refreshToken` is carried forward.
+ *
+ * The returned tokens are persisted before being returned.
+ */
+export async function refreshAccessToken(
+  refreshToken: string,
+  now: number = Date.now(),
+): Promise<SpotifyTokens> {
+  const clientId = import.meta.env.VITE_SPOTIFY_CLIENT_ID as string;
+
+  const response = await fetch(TOKEN_ENDPOINT, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'refresh_token',
+      refresh_token: refreshToken,
+      client_id: clientId,
+    }),
+  });
+
+  if (!response.ok) {
+    throw await tokenEndpointError(response, 'token refresh');
+  }
+
+  const data = (await response.json()) as {
+    access_token: string;
+    refresh_token?: string;
+    expires_in?: number;
+    scope?: string;
+  };
+
+  const tokens = readTokenResponse(data, now, refreshToken);
+
+  saveTokens(tokens);
+
+  return tokens;
+}
+
+// ---------------------------------------------------------------------------
+// Request helper: rate limiting and error mapping
+// ---------------------------------------------------------------------------
+
+/**
+ * An error raised by a Spotify Web API call.
+ *
+ * `isAuthError` marks the 401 case so callers can trigger a token refresh or
+ * a fresh login instead of showing a generic failure.
+ */
+export class SpotifyApiError extends Error {
+  status: number;
+  retryAfter?: number;
+  isAuthError: boolean;
+
+  constructor(
+    message: string,
+    status: number,
+    options: { retryAfter?: number } = {},
+  ) {
+    super(message);
+    this.name = 'SpotifyApiError';
+    this.status = status;
+    this.retryAfter = options.retryAfter;
+    this.isAuthError = status === 401;
+  }
+}
+
+/** Maximum number of retries after the initial attempt. */
+const MAX_RETRIES = 3;
+
+/** Base delay for exponential backoff when Retry-After is absent. */
+const BACKOFF_BASE_MS = 500;
+
+/** Upper bound on a single backoff wait, so a phone never stalls for minutes. */
+const BACKOFF_MAX_MS = 8000;
+
+/**
+ * Floor on any retry wait. Guarantees we never retry in a tight loop even if
+ * Spotify answers with `Retry-After: 0`.
+ */
+const MIN_RETRY_DELAY_MS = 100;
+
+/**
+ * Resolve after `ms` milliseconds. Kept separate so tests can drive it with
+ * fake timers.
+ */
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * Compute the backoff delay for a zero-based retry attempt.
+ *
+ * Doubles the base delay per attempt, caps the result, and adds up to one
+ * base delay of jitter so concurrent clients do not retry in lockstep.
+ */
+function backoffDelayMs(attempt: number, random: number): number {
+  const exponential = Math.min(
+    BACKOFF_BASE_MS * 2 ** attempt,
+    BACKOFF_MAX_MS,
+  );
+  return exponential + Math.floor(random * BACKOFF_BASE_MS);
+}
+
+/**
+ * Read the Retry-After header as a whole number of seconds.
+ * Returns null when the header is missing or not a usable number.
+ */
+function parseRetryAfter(response: Response): number | null {
+  const raw = response.headers?.get?.('Retry-After');
+  if (raw === null || raw === undefined || raw.trim() === '') return null;
+
+  const seconds = Number(raw);
+  if (!Number.isFinite(seconds) || seconds < 0) return null;
+
+  return seconds;
+}
+
+/**
+ * Extract the `message` field from a Spotify Web API error body
+ * (`{ error: { status, message } }`). Returns null when absent or unparsable.
+ */
+async function readErrorMessage(response: Response): Promise<string | null> {
+  try {
+    const body = (await response.json()) as {
+      error?: { status?: number; message?: string } | string;
+      error_description?: string;
+    };
+
+    if (typeof body.error === 'string') {
+      return body.error_description ?? body.error;
+    }
+
+    return body.error?.message ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Describe an HTTP status in terms a user of this app can act on.
+ */
+function describeStatus(status: number): string {
+  if (status === 401) {
+    return 'Your Spotify session has expired. Please log in again.';
+  }
+  if (status === 403) {
+    return 'Spotify refused this request. You may not have permission to change this playlist.';
+  }
+  if (status === 404) {
+    return 'Spotify could not find that item. It may have been deleted.';
+  }
+  if (status === 429) {
+    return 'Spotify is rate limiting this app. Please try again in a moment.';
+  }
+  if (status >= 500) {
+    return 'Spotify is having trouble right now. Please try again shortly.';
+  }
+  return 'Unexpected Spotify error.';
+}
+
+/**
+ * Perform a Spotify Web API request with rate-limit handling and error
+ * mapping. Every API call in this module goes through here.
+ *
+ * On HTTP 429 the Retry-After header is honoured; when it is absent an
+ * exponential backoff with jitter is used instead. After MAX_RETRIES retries
+ * the error is thrown. All other failures throw a SpotifyApiError carrying
+ * the status and, when present, Spotify's own error message.
+ *
+ * `action` names the operation for the error message, e.g. 'fetch playlists'.
+ */
+async function spotifyRequest<T>(
+  url: string,
+  init: RequestInit,
+  action: string,
+): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    const response = await fetch(url, init);
+
+    if (response.ok) {
+      return (await response.json()) as T;
+    }
+
+    const retryAfter = response.status === 429
+      ? parseRetryAfter(response)
+      : null;
+
+    if (response.status === 429 && attempt < MAX_RETRIES) {
+      const delay = retryAfter !== null
+        ? retryAfter * 1000
+        : backoffDelayMs(attempt, Math.random());
+      await sleep(Math.max(MIN_RETRY_DELAY_MS, delay));
+      continue;
+    }
+
+    const specMessage = await readErrorMessage(response);
+    const detail = specMessage ?? describeStatus(response.status);
+
+    throw new SpotifyApiError(
+      `Failed to ${action} (${response.status}): ${detail}`,
+      response.status,
+      retryAfter !== null ? { retryAfter } : {},
+    );
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -154,6 +515,10 @@ interface SpotifyTracksResponse {
 /**
  * Fetch all of the current user's playlists from Spotify.
  * Handles pagination automatically.
+ *
+ * Uses `GET /v1/me/playlists`, which is the current (non-deprecated)
+ * endpoint per the OpenAPI schema (operationId
+ * get-a-list-of-current-users-playlists), verified 2026-07-31.
  */
 export async function fetchUserPlaylists(
   token: string,
@@ -163,15 +528,14 @@ export async function fetchUserPlaylists(
     'https://api.spotify.com/v1/me/playlists?limit=50';
 
   while (url) {
-    const response = await fetch(url, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-
-    if (!response.ok) {
-      throw new Error(`Failed to fetch playlists (${response.status})`);
-    }
-
-    const data = (await response.json()) as SpotifyPlaylistsResponse;
+    // The annotation is required: without it `data` and `url` would infer
+    // circularly through the `url = data.next` assignment below.
+    const data: SpotifyPlaylistsResponse =
+      await spotifyRequest<SpotifyPlaylistsResponse>(
+        url,
+        { headers: { Authorization: `Bearer ${token}` } },
+        'fetch playlists',
+      );
 
     for (const item of data.items) {
       playlists.push({
@@ -193,6 +557,11 @@ export async function fetchUserPlaylists(
  * Fetch all tracks from a Spotify playlist and map them to Song objects.
  * Handles pagination automatically. Skips items where the track is null
  * (e.g. deleted tracks).
+ *
+ * Uses `GET /v1/playlists/{id}/items`. Verified against the OpenAPI schema on
+ * 2026-07-31: `/playlists/{playlist_id}/items` exists (operationId
+ * get-playlists-items) and `/playlists/{playlist_id}/tracks` is marked
+ * `deprecated: true`. Both return the same PagingPlaylistTrackObject shape.
  */
 export async function fetchPlaylistTracks(
   token: string,
@@ -200,20 +569,17 @@ export async function fetchPlaylistTracks(
 ): Promise<Song[]> {
   const songs: Song[] = [];
   let url: string | null =
-    `https://api.spotify.com/v1/playlists/${playlistId}/tracks?limit=100`;
+    `https://api.spotify.com/v1/playlists/${playlistId}/items?limit=100`;
 
   while (url) {
-    const response = await fetch(url, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-
-    if (!response.ok) {
-      throw new Error(
-        `Failed to fetch playlist tracks (${response.status})`,
+    // The annotation is required: without it `data` and `url` would infer
+    // circularly through the `url = data.next` assignment below.
+    const data: SpotifyTracksResponse =
+      await spotifyRequest<SpotifyTracksResponse>(
+        url,
+        { headers: { Authorization: `Bearer ${token}` } },
+        'fetch playlist tracks',
       );
-    }
-
-    const data = (await response.json()) as SpotifyTracksResponse;
 
     for (const item of data.items) {
       if (!item.track) continue;
@@ -242,7 +608,9 @@ export async function fetchPlaylistTracks(
  * Replace the entire track list of a Spotify playlist with the given URIs,
  * effectively reordering (and/or adding/removing) tracks.
  *
- * Uses `PUT /v1/playlists/{playlistId}/tracks`.
+ * Uses `PUT /v1/playlists/{playlistId}/items`. Verified against the OpenAPI
+ * schema on 2026-07-31: operationId reorder-or-replace-playlists-items; the
+ * `/tracks` variant is marked `deprecated: true`.
  * Returns the new snapshot_id.
  */
 export async function reorderPlaylistOnSpotify(
@@ -250,8 +618,8 @@ export async function reorderPlaylistOnSpotify(
   playlistId: string,
   songUris: string[],
 ): Promise<string> {
-  const response = await fetch(
-    `https://api.spotify.com/v1/playlists/${playlistId}/tracks`,
+  const data = await spotifyRequest<{ snapshot_id: string }>(
+    `https://api.spotify.com/v1/playlists/${playlistId}/items`,
     {
       method: 'PUT',
       headers: {
@@ -260,15 +628,9 @@ export async function reorderPlaylistOnSpotify(
       },
       body: JSON.stringify({ uris: songUris }),
     },
+    'reorder playlist tracks',
   );
 
-  if (!response.ok) {
-    throw new Error(
-      `Failed to reorder playlist tracks (${response.status})`,
-    );
-  }
-
-  const data = (await response.json()) as { snapshot_id: string };
   return data.snapshot_id;
 }
 
@@ -292,7 +654,8 @@ interface SpotifySearchResponse {
 /**
  * Search for tracks on Spotify.
  *
- * Uses `GET /v1/search?q={query}&type=track&limit={limit}`.
+ * Uses `GET /v1/search?q={query}&type=track&limit={limit}` (operationId
+ * search), verified against the OpenAPI schema on 2026-07-31.
  */
 export async function searchTracks(
   token: string,
@@ -305,18 +668,11 @@ export async function searchTracks(
     limit: String(limit ?? 20),
   });
 
-  const response = await fetch(
+  const data = await spotifyRequest<SpotifySearchResponse>(
     `https://api.spotify.com/v1/search?${params.toString()}`,
-    {
-      headers: { Authorization: `Bearer ${token}` },
-    },
+    { headers: { Authorization: `Bearer ${token}` } },
+    'search tracks',
   );
-
-  if (!response.ok) {
-    throw new Error(`Failed to search tracks (${response.status})`);
-  }
-
-  const data = (await response.json()) as SpotifySearchResponse;
 
   return data.tracks.items.map((item) => ({
     id: item.id,

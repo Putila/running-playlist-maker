@@ -1,4 +1,125 @@
-/* Global reset and base styles */
+/* =========================================================================
+   mara-helper — design tokens, reset and shared UI primitives
+   Mobile-first: every size assumes a phone unless a min-width query widens it.
+   ========================================================================= */
+
+:root {
+  color-scheme: dark light;
+
+  /* --- Surfaces ------------------------------------------------------- */
+  --bg: #0e1116;
+  --surface-1: #151a21;
+  --surface-2: #1c232c;
+  --surface-3: #252e39;
+  --border: #2a333f;
+  --border-strong: #3b4757;
+
+  /* --- Text ----------------------------------------------------------- */
+  --text: #eef2f7;
+  --text-muted: #9aa7b8;
+  --text-faint: #6b7887;
+  --text-on-accent: #17110d;
+
+  /* --- Domain accents -------------------------------------------------
+     Each tab owns a colour, so a glance tells you where you are.         */
+  --accent: #ff6b35; /* race / pace */
+  --accent-soft: rgba(255, 107, 53, 0.14);
+  --water: #3ba3f5; /* hydration */
+  --water-soft: rgba(59, 163, 245, 0.14);
+  --carb: #f5b942; /* fuel / carbs */
+  --carb-soft: rgba(245, 185, 66, 0.14);
+  --spotify: #1db954; /* music */
+  --spotify-soft: rgba(29, 185, 84, 0.14);
+  --plan: #a78bfa; /* plan / training */
+  --plan-soft: rgba(167, 139, 250, 0.14);
+
+  /* --- Status --------------------------------------------------------- */
+  --ok: #33c48d;
+  --warn: #f5b942;
+  --danger: #f1554c;
+  --danger-soft: rgba(241, 85, 76, 0.14);
+
+  /* --- Type ----------------------------------------------------------- */
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+  --fs-xs: 0.6875rem; /* 11px */
+  --fs-sm: 0.8125rem; /* 13px */
+  --fs-md: 0.9375rem; /* 15px */
+  --fs-lg: 1.0625rem; /* 17px */
+  --fs-xl: 1.375rem; /* 22px */
+  --fs-2xl: 1.75rem; /* 28px */
+  --fs-display: 2.5rem; /* 40px */
+
+  /* --- Space ---------------------------------------------------------- */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+
+  /* --- Shape ---------------------------------------------------------- */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 22px;
+  --r-full: 999px;
+
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 4px 16px rgba(0, 0, 0, 0.35);
+  --shadow-3: 0 -2px 20px rgba(0, 0, 0, 0.45);
+
+  /* --- Chrome --------------------------------------------------------- */
+  --header-h: 54px;
+  --tabbar-h: 60px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  /* Minimum comfortable thumb target. */
+  --tap: 44px;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f4f6f9;
+    --surface-1: #ffffff;
+    --surface-2: #ffffff;
+    --surface-3: #eef1f6;
+    --border: #e2e7ee;
+    --border-strong: #c9d2de;
+
+    --text: #16202b;
+    --text-muted: #5c6b7d;
+    --text-faint: #8a97a6;
+    --text-on-accent: #ffffff;
+
+    --accent: #e2551d;
+    --accent-soft: rgba(226, 85, 29, 0.1);
+    --water: #1a80d8;
+    --water-soft: rgba(26, 128, 216, 0.1);
+    --carb: #b87c00;
+    --carb-soft: rgba(184, 124, 0, 0.12);
+    --spotify: #128a3c;
+    --spotify-soft: rgba(18, 138, 60, 0.1);
+    --plan: #7c5cf0;
+    --plan-soft: rgba(124, 92, 240, 0.1);
+
+    --ok: #12875f;
+    --warn: #a9720a;
+    --danger: #c9342b;
+    --danger-soft: rgba(201, 52, 43, 0.1);
+
+    --shadow-1: 0 1px 2px rgba(16, 32, 48, 0.08);
+    --shadow-2: 0 4px 16px rgba(16, 32, 48, 0.1);
+    --shadow-3: 0 -2px 20px rgba(16, 32, 48, 0.12);
+  }
+}
+
+/* =========================================================================
+   Reset
+   ========================================================================= */
 
 *,
 *::before,
@@ -6,28 +127,53 @@
   box-sizing: border-box;
 }
 
+html {
+  /* Stops iOS Safari inflating text in landscape. */
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
   margin: 0;
   padding: 0;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue',
-    Arial, sans-serif;
-  font-size: 14px;
+  font-family: var(--font);
+  font-size: var(--fs-md);
   line-height: 1.5;
-  color: #333;
-  background: #fff;
+  color: var(--text);
+  background: var(--bg);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  /* The shell owns scrolling, not the page. */
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 #root {
-  min-height: 100vh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
 }
 
-h1, h2, h3, h4, h5, h6 {
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
   margin: 0;
-  font-weight: 600;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+p {
+  margin: 0;
+}
+
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 img {
@@ -35,11 +181,646 @@ img {
   display: block;
 }
 
-button {
-  font-family: inherit;
-  cursor: pointer;
+a {
+  color: var(--accent);
+  text-decoration: none;
 }
 
-input {
+button,
+input,
+select,
+textarea {
   font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  background: none;
+  padding: 0;
+  /* Kills the grey flash on tap in mobile Safari/Chrome. */
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* =========================================================================
+   Utilities
+   ========================================================================= */
+
+/* Any figure the eye compares down a column gets fixed-width digits. */
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+/* =========================================================================
+   Card
+   ========================================================================= */
+
+.card {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: var(--sp-4);
+}
+
+.card-flush {
+  padding: 0;
+  overflow: hidden;
+}
+
+.card-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin-bottom: var(--sp-3);
+}
+
+.card-title {
+  font-size: var(--fs-md);
+  font-weight: 650;
+  color: var(--text);
+}
+
+.card-hint {
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+  flex-shrink: 0;
+}
+
+.card-note {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
+/* Label above a group of cards. */
+.section-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  padding: 0 var(--sp-1);
+}
+
+/* =========================================================================
+   Buttons
+   ========================================================================= */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-height: var(--tap);
+  padding: 0 var(--sp-5);
+  border-radius: var(--r-full);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  background: var(--surface-3);
+  color: var(--text);
+  border: 1px solid var(--border);
+  transition: background 0.15s, border-color 0.15s, opacity 0.15s,
+    transform 0.08s;
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--text-on-accent);
+}
+
+.btn-spotify {
+  background: var(--spotify);
+  border-color: var(--spotify);
+  color: #fff;
+}
+
+.btn-spotify-connected {
+  background: transparent;
+  border-color: var(--spotify);
+  color: var(--spotify);
+}
+
+.btn-ghost {
+  background: transparent;
+  border-color: var(--border-strong);
+}
+
+.btn-danger {
+  background: transparent;
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.btn-block {
+  width: 100%;
+}
+
+.btn-sm {
+  min-height: 34px;
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-sm);
+}
+
+/* Square icon button — headers and list rows. */
+.btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: var(--r-full);
+  color: var(--text-muted);
+  border: 1px solid transparent;
+}
+
+.btn-icon:active {
+  background: var(--surface-3);
+}
+
+/* =========================================================================
+   Segmented control — the primary way to switch modes on mobile
+   ========================================================================= */
+
+.segmented {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--surface-3);
+  border-radius: var(--r-full);
+  /* Long option sets scroll rather than squash. */
+  overflow-x: auto;
+  scrollbar-width: none;
+  /* A flex item that is also a scroll container gets an automatic minimum size
+     of zero, so inside the screens' column layout this collapsed to the height
+     of its own scrollbar. Both lines are needed: one stops the shrink, the other
+     restores a sane floor. */
+  flex-shrink: 0;
+  min-height: 42px;
+}
+
+.segmented::-webkit-scrollbar {
+  display: none;
+}
+
+.segmented-item {
+  flex: 1 1 auto;
+  min-width: max-content;
+  min-height: 36px;
+  padding: 0 var(--sp-4);
+  border-radius: var(--r-full);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  transition: background 0.15s, color 0.15s;
+}
+
+.segmented-item-active {
+  background: var(--surface-1);
+  color: var(--text);
+  box-shadow: var(--shadow-1);
+}
+
+/* =========================================================================
+   Chip row — horizontally scrolling presets
+   ========================================================================= */
+
+.chip-row {
+  display: flex;
+  gap: var(--sp-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+  /* Bleed to the screen edges so the row reads as scrollable. */
+  margin: 0 calc(-1 * var(--sp-4));
+  padding: 0 var(--sp-4);
+  scroll-snap-type: x proximity;
+  /* Same automatic-minimum-size trap as .segmented. */
+  flex-shrink: 0;
+  min-height: 38px;
+}
+
+.chip-row::-webkit-scrollbar {
+  display: none;
+}
+
+.chip {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 0 var(--sp-4);
+  border-radius: var(--r-full);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  scroll-snap-align: start;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.chip-active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* =========================================================================
+   Stepper — big thumb control, replaces typing "5:30" into a text box
+   ========================================================================= */
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+
+.stepper-btn {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  border-radius: var(--r-full);
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.12s, transform 0.08s;
+}
+
+.stepper-btn:active:not(:disabled) {
+  background: var(--accent-soft);
+  transform: scale(0.94);
+}
+
+.stepper-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.stepper-value {
+  flex: 1;
+  text-align: center;
+  min-width: 0;
+}
+
+.stepper-number {
+  display: block;
+  font-size: var(--fs-2xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.stepper-unit {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-top: 2px;
+}
+
+/* =========================================================================
+   Fields
+   ========================================================================= */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.field-label {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.input {
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--surface-3);
+  border: 1px solid var(--border);
+  color: var(--text);
+  /* 16px minimum stops iOS Safari zooming the page on focus. */
+  font-size: max(var(--fs-md), 16px);
+}
+
+.input:focus {
+  border-color: var(--accent);
+  outline: none;
+}
+
+.input-num {
+  font-variant-numeric: tabular-nums;
+}
+
+select.input {
+  appearance: none;
+  padding-right: var(--sp-8);
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: var(--sp-3);
+}
+
+/* =========================================================================
+   Stat tiles — the "key numbers" grid used across screens
+   ========================================================================= */
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: var(--sp-2);
+}
+
+.stat {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: var(--sp-3);
+  min-width: 0;
+}
+
+.stat-label {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stat-value {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--fs-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.stat-sub {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-accent .stat-value {
+  color: var(--accent);
+}
+.stat-water .stat-value {
+  color: var(--water);
+}
+.stat-carb .stat-value {
+  color: var(--carb);
+}
+.stat-plan .stat-value {
+  color: var(--plan);
+}
+
+/* =========================================================================
+   Feedback states
+   ========================================================================= */
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  text-align: center;
+  padding: var(--sp-8) var(--sp-5);
+  color: var(--text-faint);
+}
+
+.empty-state-icon {
+  color: var(--border-strong);
+  margin-bottom: var(--sp-1);
+}
+
+.empty-state-title {
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.empty-state-text {
+  font-size: var(--fs-sm);
+  max-width: 34ch;
+  line-height: 1.55;
+}
+
+.notice {
+  display: flex;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-muted);
+}
+
+.notice-warn {
+  border-color: rgba(245, 185, 66, 0.45);
+  background: var(--carb-soft);
+  color: var(--text);
+}
+
+.notice-danger {
+  border-color: rgba(241, 85, 76, 0.45);
+  background: var(--danger-soft);
+  color: var(--text);
+}
+
+.notice-icon {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.spinner-text {
+  padding: var(--sp-5);
+  text-align: center;
+  color: var(--text-faint);
+  font-size: var(--fs-sm);
+}
+
+.error-text {
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: var(--fs-sm);
+}
+
+/* =========================================================================
+   Bottom sheet
+   ========================================================================= */
+
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  background: rgba(0, 0, 0, 0.55);
+  animation: fade-in 0.18s ease-out;
+}
+
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 901;
+  max-height: 86dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-1);
+  border-top: 1px solid var(--border);
+  border-radius: var(--r-xl) var(--r-xl) 0 0;
+  box-shadow: var(--shadow-3);
+  padding-bottom: var(--safe-bottom);
+  animation: sheet-up 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sheet-grip {
+  width: 40px;
+  height: 4px;
+  border-radius: var(--r-full);
+  background: var(--border-strong);
+  margin: var(--sp-3) auto var(--sp-1);
+  flex-shrink: 0;
+}
+
+.sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-4) var(--sp-3);
+  flex-shrink: 0;
+}
+
+.sheet-title {
+  font-size: var(--fs-lg);
+  font-weight: 650;
+}
+
+.sheet-body {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 0 var(--sp-4) var(--sp-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@media (min-width: 900px) {
+  :root {
+    --header-h: 60px;
+  }
+
+  .sheet {
+    left: 50%;
+    right: auto;
+    bottom: var(--sp-6);
+    width: 520px;
+    transform: translateX(-50%);
+    border-radius: var(--r-xl);
+    border: 1px solid var(--border);
+    animation: fade-in 0.18s ease-out;
+  }
 }

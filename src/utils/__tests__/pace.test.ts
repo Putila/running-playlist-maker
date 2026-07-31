@@ -252,6 +252,19 @@ describe('formatTotalTime', () => {
   it('formats 12600 seconds as "3:30:00"', () => {
     expect(formatTotalTime(12600)).toBe('3:30:00');
   });
+
+  it('carries a rounded-up second into the minutes instead of printing :60', () => {
+    // Summing per-kilometre times in floating point lands here constantly, and
+    // rounding the parts separately used to render "1:49:60".
+    expect(formatTotalTime(6599.7)).toBe('1:50:00');
+    expect(formatTotalTime(59.6)).toBe('0:01:00');
+    expect(formatTotalTime(3599.99)).toBe('1:00:00');
+    expect(formatTotalTime(6749.5)).toBe('1:52:30');
+  });
+
+  it('never prints a negative clock', () => {
+    expect(formatTotalTime(-5)).toBe('0:00:00');
+  });
 });
 
 // ---------------------------------------------------------------------------

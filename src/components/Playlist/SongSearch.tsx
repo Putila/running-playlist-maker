@@ -1,7 +1,10 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
-import type { Song } from '../../types/index.ts';
-import { searchTracks } from '../../utils/spotify.ts';
+import { useEffect, useState } from 'react';
+
+import Icon from '../ui/Icon.tsx';
 import { useDebounce } from '../../hooks/useDebounce.ts';
+import { searchTracks } from '../../utils/spotify.ts';
+import { formatMinutesSeconds } from '../../utils/raceDates.ts';
+import type { Song } from '../../types/index.ts';
 
 interface SongSearchProps {
   token: string;
@@ -9,13 +12,17 @@ interface SongSearchProps {
   onAdd: (song: Song) => void;
 }
 
-function formatDuration(ms: number): string {
-  const totalSec = Math.floor(ms / 1000);
-  const min = Math.floor(totalSec / 60);
-  const sec = totalSec % 60;
-  return `${min}:${sec.toString().padStart(2, '0')}`;
-}
+/** Keystrokes settle for this long before a request goes out. */
+const DEBOUNCE_MS = 300;
 
+/** Short enough that the whole result list fits on a phone without nesting a scroller. */
+const RESULT_LIMIT = 10;
+
+/**
+ * Add a hype song without leaving the race plan. Kept beneath the running order
+ * because it is the rarer job: most of the time you are shuffling songs you
+ * already have, not hunting for new ones.
+ */
 export default function SongSearch({
   token,
   existingSongIds,
@@ -24,125 +31,127 @@ export default function SongSearch({
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Song[]>([]);
   const [loading, setLoading] = useState(false);
-  const [hasSearched, setHasSearched] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [searched, setSearched] = useState(false);
 
-  const debouncedQuery = useDebounce(query.trim(), 300);
-  const abortRef = useRef<AbortController | null>(null);
+  const debouncedQuery = useDebounce(query.trim(), DEBOUNCE_MS);
 
   useEffect(() => {
     if (!debouncedQuery) {
       setResults([]);
-      setHasSearched(false);
+      setError(null);
+      setSearched(false);
+      setLoading(false);
       return;
     }
 
-    // Cancel any in-flight request
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
-
+    let cancelled = false;
     setLoading(true);
+    setError(null);
 
-    searchTracks(token, debouncedQuery, 20)
+    searchTracks(token, debouncedQuery, RESULT_LIMIT)
       .then((songs) => {
-        if (!controller.signal.aborted) {
-          setResults(songs);
-          setHasSearched(true);
-          setLoading(false);
-        }
+        if (cancelled) return;
+        setResults(songs);
+        setSearched(true);
       })
-      .catch((err) => {
-        if (!controller.signal.aborted) {
-          console.error('Search failed:', err);
-          setResults([]);
-          setHasSearched(true);
-          setLoading(false);
-        }
+      .catch((cause: unknown) => {
+        if (cancelled) return;
+        setResults([]);
+        setSearched(true);
+        // SpotifyApiError extends Error and already carries a sentence written
+        // for the person reading it.
+        setError(
+          cause instanceof Error && cause.message
+            ? cause.message
+            : 'Could not search Spotify right now.',
+        );
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
       });
 
     return () => {
-      controller.abort();
+      cancelled = true;
     };
   }, [token, debouncedQuery]);
 
-  const handleAdd = useCallback(
-    (song: Song) => {
-      if (!existingSongIds.has(song.id)) {
-        onAdd(song);
-      }
-    },
-    [existingSongIds, onAdd],
-  );
-
   return (
-    <div className="song-search">
-      <div className="song-search-input-wrapper">
-        <svg
-          className="song-search-icon"
-          width="14"
-          height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-        >
-          <circle cx="11" cy="11" r="8" />
-          <line x1="21" y1="21" x2="16.65" y2="16.65" />
-        </svg>
+    <section className="card">
+      <div className="card-header">
+        <h2 className="card-title">Add a song</h2>
+        <span className="card-hint">lands at the end</span>
+      </div>
+
+      <div className="search-field">
+        <Icon name="search" size={18} className="search-icon" />
         <input
-          type="text"
-          className="song-search-input"
-          placeholder="Search for songs to add..."
+          className="input search-input"
+          type="search"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Song or artist"
+          aria-label="Search Spotify for a song"
         />
       </div>
 
-      {loading && (
-        <div className="song-search-status">Searching...</div>
-      )}
+      {loading && <p className="spinner-text">Searching Spotify…</p>}
 
-      {!loading && hasSearched && results.length === 0 && (
-        <div className="song-search-status">No results</div>
+      {error && <p className="error-text search-status">{error}</p>}
+
+      {!loading && !error && searched && results.length === 0 && (
+        <p className="spinner-text">Nothing found for “{debouncedQuery}”.</p>
       )}
 
       {results.length > 0 && (
-        <ul className="song-search-results">
+        <ul className="search-results">
           {results.map((song) => {
-            const isDuplicate = existingSongIds.has(song.id);
+            const added = existingSongIds.has(song.id);
 
             return (
-              <li key={song.id} className="song-search-result-item">
+              <li key={song.id} className="search-row">
                 {song.albumArt ? (
                   <img
+                    className="song-art"
                     src={song.albumArt}
                     alt=""
-                    className="song-album-art"
+                    width={44}
+                    height={44}
                     loading="lazy"
                   />
                 ) : (
-                  <div className="song-album-art song-album-art-placeholder" />
+                  <span className="song-art song-art-empty">
+                    <Icon name="music" size={18} />
+                  </span>
                 )}
-                <div className="song-info">
-                  <span className="song-name">{song.name}</span>
-                  <span className="song-artist">{song.artist}</span>
+
+                <div className="song-main">
+                  <span className="song-name truncate">{song.name}</span>
+                  <span className="song-artist truncate">{song.artist}</span>
                 </div>
-                <span className="song-duration">
-                  {formatDuration(song.durationMs)}
+
+                <span className="song-length num">
+                  {formatMinutesSeconds(song.durationMs / 1000)}
                 </span>
+
                 <button
-                  className="song-search-add-btn"
-                  onClick={() => handleAdd(song)}
-                  disabled={isDuplicate}
-                  title={isDuplicate ? 'Already in playlist' : 'Add to playlist'}
+                  type="button"
+                  className="search-add"
+                  onClick={() => onAdd(song)}
+                  disabled={added}
+                  aria-label={
+                    added
+                      ? `${song.name} is already in the playlist`
+                      : `Add ${song.name} to the playlist`
+                  }
                 >
-                  +
+                  <Icon name={added ? 'check' : 'plus'} size={20} />
                 </button>
               </li>
             );
           })}
         </ul>
       )}
-    </div>
+    </section>
   );
 }

@@ -1,0 +1,251 @@
+/* =========================================================================
+   Route tab
+   Two states: the first-run "give me a course" screen, and the overview of a
+   loaded route. Layout only — every colour and size comes from a token.
+   ========================================================================= */
+
+/* -------------------------------------------------------------------------
+   State A — welcome, upload, saved routes
+   ------------------------------------------------------------------------- */
+
+.route-hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.route-hero-eyebrow {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.route-hero-title {
+  font-size: var(--fs-xl);
+}
+
+.route-hero-countdown {
+  font-size: var(--fs-lg);
+  font-weight: 650;
+  color: var(--accent);
+}
+
+/* The whole zone is the tap target; dragging is a desktop extra. */
+.route-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-height: 172px;
+  padding: var(--sp-6) var(--sp-5);
+  text-align: center;
+  border: 2px dashed var(--border-strong);
+  border-radius: var(--r-lg);
+  background: var(--surface-1);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.route-drop:active,
+.route-drop-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* The file input is visually hidden, so the zone shows its focus ring. */
+.route-drop:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.route-drop-icon {
+  color: var(--accent);
+}
+
+.route-drop-title {
+  font-size: var(--fs-lg);
+  font-weight: 650;
+  color: var(--text);
+}
+
+.route-drop-text {
+  font-size: var(--fs-sm);
+  max-width: 32ch;
+  line-height: 1.5;
+}
+
+.route-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.route-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  min-height: 56px;
+  padding-right: var(--sp-2);
+  border-bottom: 1px solid var(--border);
+}
+
+.route-row:last-child {
+  border-bottom: none;
+}
+
+.route-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 56px;
+  padding: var(--sp-2) var(--sp-3);
+  text-align: left;
+}
+
+.route-row-main:active {
+  background: var(--surface-2);
+}
+
+.route-row-name {
+  max-width: 100%;
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.route-row-meta {
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+}
+
+/* -------------------------------------------------------------------------
+   State B — loaded route
+   ------------------------------------------------------------------------- */
+
+/* Four stats read better as 2x2 than as 3 + 1 on a phone. */
+.route-stats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 560px) {
+  .route-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Sits in the same overlay stack as .map-fab, so it needs the same lift. */
+.route-map-close {
+  background: var(--surface-1);
+  box-shadow: var(--shadow-2);
+}
+
+/* Card header inside a .card-flush, which has no padding of its own. */
+.route-card-head {
+  margin-bottom: 0;
+  padding: var(--sp-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.route-stations {
+  display: flex;
+  flex-direction: column;
+}
+
+.route-station {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 52px;
+  padding: var(--sp-2) var(--sp-4) var(--sp-2) var(--sp-3);
+  border-bottom: 1px solid var(--border);
+  border-left: 3px solid var(--border-strong);
+}
+
+.route-station:last-child {
+  border-bottom: none;
+}
+
+.route-station-drink {
+  border-left-color: var(--water);
+}
+
+.route-station-cheer {
+  border-left-color: var(--plan);
+}
+
+.route-station-startFinish {
+  border-left-color: var(--accent);
+}
+
+.route-station-km {
+  flex: 0 0 auto;
+  width: 68px;
+  text-align: right;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.route-station-drink .route-station-km {
+  color: var(--water);
+}
+
+.route-station-cheer .route-station-km {
+  color: var(--plan);
+}
+
+.route-station-startFinish .route-station-km {
+  color: var(--accent);
+}
+
+.route-station-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.route-station-name {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.route-station-tags {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+}
+
+.route-station-gel {
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-full);
+  background: var(--carb-soft);
+  color: var(--carb);
+  font-weight: 700;
+}
+
+.route-station-when {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.route-station-elapsed {
+  font-size: var(--fs-sm);
+  font-weight: 650;
+}
+
+.route-station-clock {
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+}

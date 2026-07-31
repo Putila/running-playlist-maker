@@ -89,3 +89,39 @@ export function interpolateAlongTrack(
   // Fallback (should not be reached)
   return { lat: last.lat, lon: last.lon };
 }
+
+/**
+ * Find the track point closest to a given coordinate. Returns its index, its
+ * cumulative distance from the start of the route, and how far the coordinate
+ * lies from it in meters. The search compares against track vertices only, so
+ * the offset is accurate to roughly half the vertex spacing.
+ * For an empty track the result is { index: -1, distanceFromStart: 0,
+ * offsetMeters: Infinity }.
+ */
+export function nearestPointOnTrack(
+  trackPoints: TrackPoint[],
+  lat: number,
+  lon: number,
+): { index: number; distanceFromStart: number; offsetMeters: number } {
+  if (trackPoints.length === 0) {
+    return { index: -1, distanceFromStart: 0, offsetMeters: Infinity };
+  }
+
+  let bestIndex = 0;
+  let bestOffset = Infinity;
+
+  for (let i = 0; i < trackPoints.length; i++) {
+    const point = trackPoints[i];
+    const offset = haversineDistance(lat, lon, point.lat, point.lon);
+    if (offset < bestOffset) {
+      bestOffset = offset;
+      bestIndex = i;
+    }
+  }
+
+  return {
+    index: bestIndex,
+    distanceFromStart: trackPoints[bestIndex].distanceFromStart,
+    offsetMeters: bestOffset,
+  };
+}

@@ -1,0 +1,114 @@
+/* =========================================================================
+   RouteMap — route line, km bubbles and station pins.
+   Leaflet writes its own colours as SVG presentation attributes, which cannot
+   read var(). Styling the paths and divIcons from CSS instead wins over those
+   attributes, so the map follows the light/dark tokens like everything else.
+   ========================================================================= */
+
+.route-map {
+  height: 100%;
+  width: 100%;
+}
+
+/* No tiles: the route sits on paper rather than a map. */
+.route-map-plain {
+  background: var(--surface-1);
+}
+
+/* Over street tiles a grey line disappears into the roads it follows, so the
+   course is drawn in the app's accent colour and given a dark casing to lift it
+   off both the water and the built-up areas. */
+.route-base-line {
+  stroke: var(--accent);
+  stroke-opacity: 0.95;
+  paint-order: stroke;
+}
+
+.route-casing-line {
+  stroke: #0e1116;
+  stroke-opacity: 0.5;
+}
+
+.route-base-line-plain {
+  stroke: var(--accent);
+  stroke-opacity: 0.9;
+}
+
+/* --- Km bubbles ------------------------------------------------------- */
+
+.km-marker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-full);
+  background: var(--text);
+  color: var(--bg);
+  border: 2px solid var(--bg);
+  box-shadow: var(--shadow-1);
+  font-family: var(--font);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+/* Kilometres between the labelled ones: present, but quiet. */
+.km-tick {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-full);
+  background: var(--text);
+  border: 1.5px solid var(--bg);
+  opacity: 0.75;
+}
+
+/* --- Station pins ----------------------------------------------------- */
+
+.station-marker-icon {
+  background: transparent;
+  border: none;
+}
+
+.station-marker {
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--r-full);
+  border: 2px solid var(--bg);
+  box-shadow: var(--shadow-1);
+  background: var(--text-muted);
+}
+
+.station-marker-drink {
+  background: var(--water);
+}
+
+.station-marker-cheer {
+  background: var(--plan);
+}
+
+.station-marker-startFinish {
+  background: var(--accent);
+}
+
+.station-marker-other {
+  background: var(--text-muted);
+}
+
+/* --- Popups ----------------------------------------------------------- */
+
+.route-popup-title {
+  display: block;
+  font-size: var(--fs-sm);
+  font-weight: 650;
+}
+
+.route-popup-meta {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}

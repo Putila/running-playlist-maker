@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo } from 'react';
 import {
   MapContainer,
   TileLayer,
@@ -12,18 +12,8 @@ import 'leaflet/dist/leaflet.css';
 import type { TrackPoint, SongPlacement, KilometerSegment } from '../../types/index.ts';
 import type { GpxWaypoint } from '../../utils/gpx.ts';
 import { interpolateAlongTrack } from '../../utils/geo.ts';
-
-// Fix Leaflet default icon issue with bundlers
-import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
-import markerIcon from 'leaflet/dist/images/marker-icon.png';
-import markerShadow from 'leaflet/dist/images/marker-shadow.png';
-
-delete (L.Icon.Default.prototype as unknown as Record<string, unknown>)._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: markerIcon2x,
-  iconUrl: markerIcon,
-  shadowUrl: markerShadow,
-});
+import { classifyStation, type RaceStation, type StationKind } from '../../utils/raceSchedule.ts';
+import './RouteMap.css';
 
 const SONG_COLORS = [
   '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7',
@@ -46,18 +36,38 @@ const DEFAULT_TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
 interface RouteMapProps {
   trackPoints: TrackPoint[];
   waypoints?: GpxWaypoint[];
+  /** Classified stations, used to colour the waypoint pins and label them. */
+  stations?: RaceStation[];
   songPlacements?: SongPlacement[];
   segments?: KilometerSegment[];
   tileLayerUrl?: string;
   showTiles?: boolean;
+  /**
+   * Any value that changes when the container is resized by CSS — Leaflet
+   * caches the container size and would otherwise render half a map.
+   */
+  resizeSignal?: string | number | boolean;
 }
 
 /**
- * Sub-component that auto-fits the map bounds to the route.
+ * Keeps the whole route in frame.
+ *
+ * Leaflet derives a fitBounds zoom from the container's measured size, so a map
+ * mounted before the shell's grid has laid out picks a zoom for the wrong box —
+ * which is how a 3 km city course ended up rendered across the whole Helsinki
+ * archipelago. invalidateSize() alone does not fix that: it corrects the size but
+ * keeps the bad zoom. So the container is observed, and every real size change
+ * re-measures AND re-fits.
  */
-function FitBounds({ trackPoints }: { trackPoints: TrackPoint[] }) {
+function FitBounds({
+  trackPoints,
+  signal,
+}: {
+  trackPoints: TrackPoint[];
+  /** Changes when the panel is toggled between inline and fullscreen. */
+  signal: string | number | boolean;
+}) {
   const map = useMap();
-  const fitted = useRef(false);
 
   useEffect(() => {
     if (trackPoints.length < 2) return;
@@ -65,9 +75,45 @@ function FitBounds({ trackPoints }: { trackPoints: TrackPoint[] }) {
     const bounds = L.latLngBounds(
       trackPoints.map((p) => [p.lat, p.lon] as [number, number]),
     );
-    map.fitBounds(bounds, { padding: [30, 30] });
-    fitted.current = true;
-  }, [trackPoints, map]);
+
+    let cancelled = false;
+    const container = map.getContainer();
+
+    // The deferred re-fits can outlive the map: switching tabs within a frame or
+    // two of mounting tears Leaflet's panes down, and fitBounds on a dead map
+    // throws. Check we are still attached before touching it.
+    const refit = () => {
+      if (cancelled || !container.isConnected) return;
+      map.invalidateSize({ animate: false });
+      map.fitBounds(bounds, { padding: [24, 24], animate: false });
+    };
+
+    refit();
+    // Layout can settle a beat later — iOS safe-area padding, font loading.
+    const frame = requestAnimationFrame(refit);
+    const timer = window.setTimeout(refit, 240);
+
+    // Guarded because jsdom has no ResizeObserver; without this the throw would
+    // skip the cleanup below and leave the timers to fire on a torn-down map.
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      let last = `${container.clientWidth}x${container.clientHeight}`;
+      observer = new ResizeObserver(() => {
+        const next = `${container.clientWidth}x${container.clientHeight}`;
+        if (next === last) return;
+        last = next;
+        refit();
+      });
+      observer.observe(container);
+    }
+
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+      observer?.disconnect();
+    };
+  }, [trackPoints, map, signal]);
 
   return null;
 }
@@ -100,14 +146,63 @@ function getPointsBetween(
   return coords;
 }
 
+function stationKey(lat: number, lon: number): string {
+  return `${lat.toFixed(6)},${lon.toFixed(6)}`;
+}
+
+function kmMarkerIcon(kmIndex: number): L.DivIcon {
+  return L.divIcon({
+    className: 'km-marker-icon',
+    html: `<span class="km-marker">${kmIndex}</span>`,
+    iconSize: [28, 28],
+    iconAnchor: [14, 14],
+  });
+}
+
+/** Unlabelled kilometre: a dot, so the course reads as ticked without clutter. */
+function kmTickIcon(): L.DivIcon {
+  return L.divIcon({
+    className: 'km-marker-icon',
+    html: '<span class="km-tick"></span>',
+    iconSize: [10, 10],
+    iconAnchor: [5, 5],
+  });
+}
+
+function stationMarkerIcon(kind: StationKind): L.DivIcon {
+  return L.divIcon({
+    className: 'station-marker-icon',
+    html: `<span class="station-marker station-marker-${kind}"></span>`,
+    iconSize: [16, 16],
+    iconAnchor: [8, 8],
+  });
+}
+
+/**
+ * The route on a map: the course itself, one coloured stretch per song, a
+ * bubble every kilometre and a pin for every aid station. Everything is drawn
+ * so it stays legible held at arm's length on a phone.
+ */
 export default function RouteMap({
   trackPoints,
   waypoints,
+  stations,
   songPlacements,
   segments,
   tileLayerUrl,
   showTiles = true,
+  resizeSignal,
 }: RouteMapProps) {
+  // Waypoints carry no kind of their own, so pair them with the classified
+  // station at the same coordinates and fall back to reading the name.
+  const stationsByPosition = useMemo(() => {
+    const lookup = new Map<string, RaceStation>();
+    for (const station of stations ?? []) {
+      lookup.set(stationKey(station.lat, station.lon), station);
+    }
+    return lookup;
+  }, [stations]);
+
   if (trackPoints.length === 0) {
     return (
       <div className="route-map-empty">
@@ -123,18 +218,18 @@ export default function RouteMap({
   const center = routePositions[Math.floor(routePositions.length / 2)];
 
   const activeTileUrl = tileLayerUrl || DEFAULT_TILE_URL;
-  const attribution = TILE_ATTRIBUTIONS[activeTileUrl] || TILE_ATTRIBUTIONS[DEFAULT_TILE_URL];
+  const attribution =
+    TILE_ATTRIBUTIONS[activeTileUrl] || TILE_ATTRIBUTIONS[DEFAULT_TILE_URL];
 
   return (
     <MapContainer
+      className={`route-map ${showTiles ? '' : 'route-map-plain'}`}
       center={center}
       zoom={13}
-      style={{
-        height: '100%',
-        width: '100%',
-        minHeight: 300,
-        background: showTiles ? undefined : '#ffffff',
-      }}
+      // Leaflet's own +/- is a 30px light-themed target that clashes with the
+      // dark shell and duplicates pinch-to-zoom. The panel's own controls sit
+      // top-right instead.
+      zoomControl={false}
     >
       {showTiles && (
         <TileLayer
@@ -144,12 +239,24 @@ export default function RouteMap({
         />
       )}
 
-      <FitBounds trackPoints={trackPoints} />
+      <FitBounds trackPoints={trackPoints} signal={resizeSignal ?? 'inline'} />
 
-      {/* Base route line (gray, shown beneath song segments) */}
+      {/* Dark casing under the course, so it reads over pale water and busy
+          street tiles alike. Skipped when there are no tiles to fight. */}
+      {showTiles && (
+        <Polyline
+          positions={routePositions}
+          pathOptions={{ className: 'route-casing-line', weight: 8 }}
+        />
+      )}
+
+      {/* Base route line, shown beneath the song stretches */}
       <Polyline
         positions={routePositions}
-        pathOptions={{ color: '#888', weight: 3, opacity: 0.4 }}
+        pathOptions={{
+          className: `route-base-line ${showTiles ? '' : 'route-base-line-plain'}`,
+          weight: showTiles ? 4.5 : 4,
+        }}
       />
 
       {/* Song placement colored segments */}
@@ -170,12 +277,12 @@ export default function RouteMap({
             pathOptions={{ color, weight: 5, opacity: 0.85 }}
           >
             <Popup>
-              <strong>{placement.song.name}</strong>
-              <br />
-              {placement.song.artist}
-              <br />
-              {(placement.startDistance / 1000).toFixed(2)} km &ndash;{' '}
-              {(placement.endDistance / 1000).toFixed(2)} km
+              <span className="route-popup-title">{placement.song.name}</span>
+              <span className="route-popup-meta">{placement.song.artist}</span>
+              <span className="route-popup-meta">
+                {(placement.startDistance / 1000).toFixed(2)} km &ndash;{' '}
+                {(placement.endDistance / 1000).toFixed(2)} km
+              </span>
             </Popup>
           </Polyline>
         );
@@ -185,49 +292,49 @@ export default function RouteMap({
       {segments?.map((seg) => {
         if (seg.kmIndex === 0) return null;
         const pt = interpolateAlongTrack(trackPoints, seg.startDistance);
+        // Numbered bubbles every 5 km plus the last one; a small tick otherwise.
+        const isLabelled =
+          seg.kmIndex % 5 === 0 || seg.kmIndex === segments.length - 1;
         return (
           <Marker
             key={`km-${seg.kmIndex}`}
             position={[pt.lat, pt.lon]}
-            icon={L.divIcon({
-              className: 'km-marker-icon',
-              html: `<div style="
-                background: #333;
-                color: white;
-                border-radius: 50%;
-                width: 22px;
-                height: 22px;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                font-size: 11px;
-                font-weight: bold;
-                border: 2px solid white;
-                box-shadow: 0 1px 3px rgba(0,0,0,0.4);
-              ">${seg.kmIndex}</div>`,
-              iconSize: [22, 22],
-              iconAnchor: [11, 11],
-            })}
+            icon={isLabelled ? kmMarkerIcon(seg.kmIndex) : kmTickIcon()}
           >
-            <Popup>Km {seg.kmIndex}</Popup>
+            <Popup>
+              <span className="route-popup-title">Km {seg.kmIndex}</span>
+            </Popup>
           </Marker>
         );
       })}
 
-      {/* Waypoints (drinking stations, etc.) */}
-      {waypoints?.map((wp, i) => (
-        <Marker key={`wp-${i}`} position={[wp.lat, wp.lon]}>
-          <Popup>
-            <strong>{wp.name || 'Waypoint'}</strong>
-            {wp.description && (
-              <>
-                <br />
-                {wp.description}
-              </>
-            )}
-          </Popup>
-        </Marker>
-      ))}
+      {/* Waypoints (drinking stations, cheering points, start/finish) */}
+      {waypoints?.map((wp, i) => {
+        const name = (wp.name ?? '').trim();
+        const description = (wp.description ?? '').trim();
+        const station = stationsByPosition.get(stationKey(wp.lat, wp.lon));
+        const kind = station?.kind ?? classifyStation(name, description);
+
+        return (
+          <Marker
+            key={`wp-${i}`}
+            position={[wp.lat, wp.lon]}
+            icon={stationMarkerIcon(kind)}
+          >
+            <Popup>
+              <span className="route-popup-title">{name || 'Waypoint'}</span>
+              {station && (
+                <span className="route-popup-meta">
+                  {(station.distance / 1000).toFixed(1)} km
+                </span>
+              )}
+              {description && (
+                <span className="route-popup-meta">{description}</span>
+              )}
+            </Popup>
+          </Marker>
+        );
+      })}
     </MapContainer>
   );
 }

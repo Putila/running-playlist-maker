@@ -34,3 +34,6 @@ CLAUDE.md
 # Test artifacts
 test-results/
 playwright-report/
+
+# Browser-automation scratch output
+.playwright-mcp/

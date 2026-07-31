@@ -1,0 +1,44 @@
+/* =========================================================================
+   ElevationProfile — SVG chart styling.
+   Leaflet-free, but the same rule applies: colours are CSS so they follow the
+   light/dark tokens. Presentation attributes could not use var() reliably.
+   ========================================================================= */
+
+.elevation-chart {
+  display: block;
+  width: 100%;
+}
+
+.elevation-grid {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.elevation-axis {
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+
+.elevation-label {
+  fill: var(--text-faint);
+  font-family: var(--font);
+  font-variant-numeric: tabular-nums;
+}
+
+.elevation-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.elevation-grad-top {
+  stop-color: var(--accent);
+  stop-opacity: 0.3;
+}
+
+.elevation-grad-bottom {
+  stop-color: var(--accent);
+  stop-opacity: 0.02;
+}

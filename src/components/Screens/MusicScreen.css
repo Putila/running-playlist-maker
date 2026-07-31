@@ -1,0 +1,483 @@
+/* =========================================================================
+   Music tab — coverage meter, playlist picker, running order, track search.
+   Sizes and colours come from the tokens in index.css so light mode and dark
+   mode both work without a second set of rules here.
+   ========================================================================= */
+
+.music-screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+/* =========================================================================
+   State A — connect the account
+   ========================================================================= */
+
+.music-perks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin: var(--sp-4) 0;
+}
+
+.music-perk {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.music-perk-icon {
+  color: var(--spotify);
+  margin-top: 2px;
+}
+
+.music-auth-error {
+  margin-top: var(--sp-3);
+}
+
+/* =========================================================================
+   Coverage meter — playlist duration against race duration
+   ========================================================================= */
+
+.coverage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+/* The unfilled tail is hatched so it reads as silence rather than as an
+   unfinished bar. */
+.coverage-bar {
+  position: relative;
+  height: 14px;
+  border-radius: var(--r-full);
+  overflow: hidden;
+  background-color: var(--surface-3);
+  background-image: repeating-linear-gradient(
+    45deg,
+    transparent,
+    transparent 5px,
+    var(--border-strong) 5px,
+    var(--border-strong) 6px
+  );
+}
+
+.coverage-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: var(--r-full);
+  transition: width 0.3s ease-out;
+}
+
+.coverage-fill-ok {
+  background: var(--ok);
+}
+
+.coverage-fill-short {
+  background: var(--warn);
+}
+
+.coverage-line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.coverage-line-ok {
+  color: var(--ok);
+}
+
+.coverage-line-short {
+  color: var(--warn);
+}
+
+.coverage-icon {
+  margin-top: 3px;
+}
+
+.music-notice {
+  margin-top: var(--sp-4);
+}
+
+/* =========================================================================
+   Save / change actions
+   ========================================================================= */
+
+.music-actions {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.music-error,
+.music-actions-note {
+  margin-top: var(--sp-3);
+}
+
+.music-sync-icon-spinning {
+  animation: music-spin 1.1s linear infinite;
+}
+
+@keyframes music-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Two thumb-width buttons only sit side by side once there is room for both. */
+@media (min-width: 480px) {
+  .music-actions {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+/* =========================================================================
+   Playlist picker
+   ========================================================================= */
+
+.pl-note {
+  margin-bottom: var(--sp-3);
+}
+
+.pl-filter {
+  margin-bottom: var(--sp-2);
+}
+
+.pl-retry {
+  margin-top: var(--sp-3);
+}
+
+.pl-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.pl-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: 64px;
+  padding: var(--sp-2) 0;
+  text-align: left;
+  color: var(--text);
+  border-top: 1px solid var(--border);
+  transition: opacity 0.15s, background 0.12s;
+}
+
+.pl-list li:first-child .pl-row {
+  border-top: none;
+}
+
+.pl-row:active {
+  background: var(--surface-3);
+}
+
+.pl-row-dim {
+  opacity: 0.4;
+}
+
+.pl-row:disabled {
+  cursor: default;
+}
+
+.pl-cover {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: var(--r-sm);
+  object-fit: cover;
+  background: var(--surface-3);
+}
+
+.pl-cover-empty {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-faint);
+}
+
+.pl-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.pl-name {
+  font-size: var(--fs-md);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.pl-count {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+.pl-chevron {
+  color: var(--text-faint);
+}
+
+/* =========================================================================
+   Running order
+   ========================================================================= */
+
+.song-list-header {
+  padding: var(--sp-4) var(--sp-4) 0;
+}
+
+.song-list {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Two rows: the track on top, its placement and controls underneath. Stacking
+   them is what keeps every button a full 44px wide at 390px. */
+.song-row {
+  display: grid;
+  grid-template-columns: 22px 44px minmax(0, 1fr);
+  grid-template-areas:
+    'index art  main'
+    'foot  foot foot';
+  align-items: center;
+  gap: var(--sp-1) var(--sp-3);
+  padding: var(--sp-2) var(--sp-4);
+  border-top: 1px solid var(--border);
+}
+
+.song-row:first-child {
+  border-top: none;
+}
+
+.song-index {
+  grid-area: index;
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+  text-align: right;
+}
+
+.song-art {
+  grid-area: art;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: var(--r-sm);
+  object-fit: cover;
+  background: var(--surface-3);
+}
+
+.song-art-empty {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-faint);
+}
+
+.song-main {
+  grid-area: main;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.song-name {
+  font-size: var(--fs-md);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.song-artist {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  line-height: 1.3;
+}
+
+.song-foot {
+  grid-area: foot;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.song-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.song-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 2px var(--sp-2);
+  border-radius: var(--r-full);
+  background: var(--surface-3);
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.song-badge-km {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.song-badge-after {
+  color: var(--text-faint);
+}
+
+.song-length {
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+}
+
+/* Songs that start at or after the finish are dimmed rather than hidden: the
+   runner still needs to know they are in the playlist and will never play. */
+.song-row-after .song-art,
+.song-row-after .song-main {
+  opacity: 0.45;
+}
+
+.song-ctls {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  flex-shrink: 0;
+}
+
+/* .btn-icon is 38px, which is under the comfortable thumb target. */
+.song-ctl {
+  width: 44px;
+  height: 44px;
+}
+
+.song-ctl:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.song-ctl-delete:active {
+  color: var(--danger);
+}
+
+/* There is no up chevron in the icon set, so the down one is turned over. */
+.song-icon-up {
+  transform: rotate(180deg);
+}
+
+/* Mouse-only affordance layered on top of the buttons. */
+.song-row-dragging {
+  opacity: 0.4;
+}
+
+.song-row-drop {
+  background: var(--surface-3);
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+
+/* =========================================================================
+   Track search
+   ========================================================================= */
+
+.search-field {
+  position: relative;
+}
+
+.search-icon {
+  position: absolute;
+  left: var(--sp-3);
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-faint);
+  pointer-events: none;
+}
+
+.search-input {
+  padding-left: var(--sp-10);
+}
+
+.search-status {
+  margin-top: var(--sp-3);
+}
+
+.search-results {
+  display: flex;
+  flex-direction: column;
+  margin-top: var(--sp-2);
+}
+
+.search-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 60px;
+  padding: var(--sp-2) 0;
+  border-top: 1px solid var(--border);
+}
+
+.search-row:first-child {
+  border-top: none;
+}
+
+/* The row is flex here rather than grid, so the title column needs to be told
+   to take the slack. */
+.search-row .song-main {
+  flex: 1;
+}
+
+.search-add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: var(--r-full);
+  border: 1px solid var(--spotify);
+  background: var(--spotify-soft);
+  color: var(--spotify);
+  transition: transform 0.08s, opacity 0.15s;
+}
+
+.search-add:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.search-add:disabled {
+  border-color: var(--border);
+  background: transparent;
+  color: var(--text-faint);
+  cursor: not-allowed;
+}
+
+/* =========================================================================
+   Attribution
+   ========================================================================= */
+
+.music-attribution {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  color: var(--text-faint);
+  font-size: var(--fs-xs);
+  text-align: center;
+}
+
+.music-attribution-icon {
+  color: var(--spotify);
+}

@@ -1,5 +1,12 @@
-import { useState, useMemo, type ReactElement } from 'react';
+import {
+  useId,
+  useMemo,
+  useState,
+  type MouseEvent,
+  type ReactElement,
+} from 'react';
 import type { TrackPoint, SongPlacement, KilometerSegment } from '../../types/index.ts';
+import './LinearRouteView.css';
 
 const SONG_COLORS = [
   '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7',
@@ -21,6 +28,11 @@ function formatTime(seconds: number): string {
   return `${mins}:${secs.toString().padStart(2, '0')}`;
 }
 
+/**
+ * The route straightened out: one coloured block per song over the elevation
+ * curve. Hover shows the detail on a desktop; on a phone a block is tapped,
+ * because there is no hover to lean on.
+ */
 export default function LinearRouteView({
   trackPoints,
   placements,
@@ -28,7 +40,9 @@ export default function LinearRouteView({
   segments: _segments,
 }: LinearRouteViewProps) {
   void _segments; // reserved for future use
+  const gradientId = useId();
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [pinnedIndex, setPinnedIndex] = useState<number | null>(null);
   const [tooltipPos, setTooltipPos] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
 
   // Build elevation profile SVG path
@@ -79,14 +93,26 @@ export default function LinearRouteView({
     );
   }
 
-  const handleMouseEnter = (index: number, event: React.MouseEvent) => {
-    setHoveredIndex(index);
-    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+  const activeIndex = pinnedIndex ?? hoveredIndex;
+  const activePlacement = activeIndex === null ? null : placements[activeIndex] ?? null;
+
+  const moveTooltipTo = (element: HTMLElement) => {
+    const rect = element.getBoundingClientRect();
     setTooltipPos({ x: rect.left + rect.width / 2, y: rect.top });
+  };
+
+  const handleMouseEnter = (index: number, event: MouseEvent<HTMLElement>) => {
+    setHoveredIndex(index);
+    moveTooltipTo(event.currentTarget);
   };
 
   const handleMouseLeave = () => {
     setHoveredIndex(null);
+  };
+
+  const handleClick = (index: number, event: MouseEvent<HTMLElement>) => {
+    moveTooltipTo(event.currentTarget);
+    setPinnedIndex((previous) => (previous === index ? null : index));
   };
 
   return (
@@ -100,18 +126,17 @@ export default function LinearRouteView({
           height="100%"
         >
           <defs>
-            <linearGradient id="linearElevGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#45B7D1" stopOpacity="0.15" />
-              <stop offset="100%" stopColor="#45B7D1" stopOpacity="0.03" />
+            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+              <stop className="linear-elev-grad-top" offset="0%" />
+              <stop className="linear-elev-grad-bottom" offset="100%" />
             </linearGradient>
           </defs>
           {elevationPath && (
             <path
+              className="linear-elev-path"
               d={elevationPath}
-              fill="url(#linearElevGrad)"
-              stroke="#45B7D1"
+              fill={`url(#${gradientId})`}
               strokeWidth="0.3"
-              strokeOpacity="0.3"
             />
           )}
         </svg>
@@ -124,20 +149,23 @@ export default function LinearRouteView({
           const width =
             ((placement.endDistance - placement.startDistance) / totalDistance) * 100;
           const color = SONG_COLORS[i % SONG_COLORS.length];
-          const isHovered = hoveredIndex === i;
+          const isActive = activeIndex === i;
 
           return (
-            <div
+            <button
+              type="button"
               key={`${placement.song.id}-${i}`}
-              className={`linear-song-block ${isHovered ? 'linear-song-block-hovered' : ''}`}
+              className={`linear-song-block ${isActive ? 'linear-song-block-hovered' : ''}`}
               style={{
                 left: `${left}%`,
                 width: `${Math.max(width, 0.3)}%`,
                 backgroundColor: color,
-                borderColor: isHovered ? darkenColor(color, 30) : 'transparent',
+                borderColor: isActive ? darkenColor(color, 30) : 'transparent',
               }}
+              aria-label={`${placement.song.name} by ${placement.song.artist}, from ${(placement.startDistance / 1000).toFixed(1)} to ${(placement.endDistance / 1000).toFixed(1)} km`}
               onMouseEnter={(e) => handleMouseEnter(i, e)}
               onMouseLeave={handleMouseLeave}
+              onClick={(e) => handleClick(i, e)}
             >
               {/* Album art thumbnail */}
               {width > 2 && placement.song.albumArt && (
@@ -150,14 +178,14 @@ export default function LinearRouteView({
               )}
               {/* Song name */}
               {width > 4 && (
-                <div className="linear-song-info">
+                <span className="linear-song-info">
                   <span className="linear-song-name">{placement.song.name}</span>
                   {width > 8 && (
                     <span className="linear-song-artist">{placement.song.artist}</span>
                   )}
-                </div>
+                </span>
               )}
-            </div>
+            </button>
           );
         })}
 
@@ -214,8 +242,14 @@ export default function LinearRouteView({
         })}
       </div>
 
+      {placements.length === 0 && (
+        <p className="linear-route-hint">
+          No songs placed yet &mdash; import a playlist to fill the strip
+        </p>
+      )}
+
       {/* Tooltip */}
-      {hoveredIndex !== null && placements[hoveredIndex] && (
+      {activePlacement && (
         <div
           className="linear-tooltip"
           style={{
@@ -224,30 +258,26 @@ export default function LinearRouteView({
           }}
         >
           <div className="linear-tooltip-header">
-            {placements[hoveredIndex].song.albumArt && (
+            {activePlacement.song.albumArt && (
               <img
                 className="linear-tooltip-art"
-                src={placements[hoveredIndex].song.albumArt}
+                src={activePlacement.song.albumArt}
                 alt=""
               />
             )}
             <div>
-              <div className="linear-tooltip-name">
-                {placements[hoveredIndex].song.name}
-              </div>
-              <div className="linear-tooltip-artist">
-                {placements[hoveredIndex].song.artist}
-              </div>
+              <div className="linear-tooltip-name">{activePlacement.song.name}</div>
+              <div className="linear-tooltip-artist">{activePlacement.song.artist}</div>
             </div>
           </div>
           <div className="linear-tooltip-details">
             <span>
-              {(placements[hoveredIndex].startDistance / 1000).toFixed(2)} km &ndash;{' '}
-              {(placements[hoveredIndex].endDistance / 1000).toFixed(2)} km
+              {(activePlacement.startDistance / 1000).toFixed(2)} km &ndash;{' '}
+              {(activePlacement.endDistance / 1000).toFixed(2)} km
             </span>
             <span>
-              {formatTime(placements[hoveredIndex].startTime)} &ndash;{' '}
-              {formatTime(placements[hoveredIndex].endTime)}
+              {formatTime(activePlacement.startTime)} &ndash;{' '}
+              {formatTime(activePlacement.endTime)}
             </span>
           </div>
         </div>

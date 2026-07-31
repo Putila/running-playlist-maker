@@ -28,11 +28,17 @@ export function parseTime(timeStr: string): number {
 
 /**
  * Format total seconds as "H:MM:SS".
+ *
+ * The total is rounded to whole seconds before it is split up. Rounding each
+ * part separately renders 6599.7 s as "1:49:60", because the seconds round to 60
+ * without carrying into the minutes — and summing per-kilometre times in
+ * floating point lands on values like that constantly.
  */
 export function formatTotalTime(seconds: number): string {
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  const s = Math.round(seconds % 60);
+  const total = Math.max(0, Math.round(seconds));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
   return `${h}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
 }
 

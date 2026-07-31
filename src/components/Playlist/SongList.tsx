@@ -1,157 +1,209 @@
-import { useState, useCallback, useRef } from 'react';
+import { useCallback, useState, type DragEvent } from 'react';
+
+import Icon from '../ui/Icon.tsx';
+import { formatTotalTime } from '../../utils/pace.ts';
+import { formatMinutesSeconds } from '../../utils/raceDates.ts';
 import type { Song, SongPlacement } from '../../types/index.ts';
 
 interface SongListProps {
   songs: Song[];
-  placements?: SongPlacement[];
-  onReorder?: (songs: Song[]) => void;
-  onDelete?: (songId: string) => void;
+  /**
+   * Placements in playlist order. Shorter than `songs` when the music outlasts
+   * the race, so entries are matched by index — a playlist may hold the same
+   * track twice, and keying by track id would merge those two rows.
+   */
+  placements: SongPlacement[];
+  finishSeconds: number;
+  onMove: (from: number, to: number) => void;
+  onDelete: (songId: string) => void;
 }
 
-function formatDuration(ms: number): string {
-  const totalSec = Math.floor(ms / 1000);
-  const min = Math.floor(totalSec / 60);
-  const sec = totalSec % 60;
-  return `${min}:${sec.toString().padStart(2, '0')}`;
+/**
+ * Elapsed race clock: 'M:SS' inside the first hour, 'H:MM:SS' after it. Rounded
+ * before formatting, because formatTotalTime renders a fractional 59.7s as ":60".
+ */
+function formatElapsed(seconds: number): string {
+  return seconds >= 3600
+    ? formatTotalTime(Math.round(seconds))
+    : formatMinutesSeconds(seconds);
 }
 
-export default function SongList({ songs, placements, onReorder, onDelete }: SongListProps) {
-  const [dragIndex, setDragIndex] = useState<number | null>(null);
-  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
-  const dragNodeRef = useRef<HTMLElement | null>(null);
-
-  const handleDragStart = useCallback(
-    (e: React.DragEvent, index: number) => {
-      if (!onReorder) return;
-      setDragIndex(index);
-      dragNodeRef.current = e.currentTarget as HTMLElement;
-      e.dataTransfer.effectAllowed = 'move';
-      // Make the drag image semi-transparent
-      if (e.currentTarget instanceof HTMLElement) {
-        e.currentTarget.style.opacity = '0.4';
-      }
-    },
-    [onReorder],
-  );
-
-  const handleDragEnd = useCallback(
-    (e: React.DragEvent) => {
-      if (e.currentTarget instanceof HTMLElement) {
-        e.currentTarget.style.opacity = '1';
-      }
-      setDragIndex(null);
-      setDragOverIndex(null);
-      dragNodeRef.current = null;
-    },
-    [],
-  );
+/**
+ * The running order, one row per song with the kilometre and the elapsed clock
+ * where it starts. Reordering is done with the up/down buttons: dragging a row
+ * with a finger scrolls the page instead of moving anything, so on a phone the
+ * buttons are the only reordering that actually works. Mouse dragging is kept
+ * on top of them as a convenience.
+ */
+export default function SongList({
+  songs,
+  placements,
+  finishSeconds,
+  onMove,
+  onDelete,
+}: SongListProps) {
+  const [dragFrom, setDragFrom] = useState<number | null>(null);
+  const [dragOver, setDragOver] = useState<number | null>(null);
 
   const handleDragOver = useCallback(
-    (e: React.DragEvent, index: number) => {
-      e.preventDefault();
-      e.dataTransfer.dropEffect = 'move';
-      if (dragIndex === null || dragIndex === index) return;
-      setDragOverIndex(index);
+    (event: DragEvent<HTMLLIElement>, index: number) => {
+      if (dragFrom === null) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'move';
+      setDragOver(index);
     },
-    [dragIndex],
+    [dragFrom],
   );
 
   const handleDrop = useCallback(
-    (e: React.DragEvent, dropIndex: number) => {
-      e.preventDefault();
-      if (dragIndex === null || dragIndex === dropIndex || !onReorder) return;
-
-      const updated = [...songs];
-      const [removed] = updated.splice(dragIndex, 1);
-      updated.splice(dropIndex, 0, removed);
-      onReorder(updated);
-
-      setDragIndex(null);
-      setDragOverIndex(null);
+    (event: DragEvent<HTMLLIElement>, index: number) => {
+      event.preventDefault();
+      if (dragFrom !== null && dragFrom !== index) onMove(dragFrom, index);
+      setDragFrom(null);
+      setDragOver(null);
     },
-    [dragIndex, songs, onReorder],
+    [dragFrom, onMove],
   );
+
+  const handleDragEnd = useCallback(() => {
+    setDragFrom(null);
+    setDragOver(null);
+  }, []);
 
   if (songs.length === 0) {
     return (
-      <div className="song-list">
-        <h3>Songs</h3>
-        <p className="song-list-empty">No songs selected yet.</p>
-      </div>
+      <section className="card">
+        <div className="empty-state">
+          <Icon name="music" size={32} className="empty-state-icon" />
+          <p className="empty-state-title">No songs yet</p>
+          <p className="empty-state-text">
+            Import a playlist to see which song plays at which kilometre.
+          </p>
+        </div>
+      </section>
     );
   }
 
-  // Build a quick lookup from song id to placement
-  const placementMap = new Map<string, SongPlacement>();
-  placements?.forEach((p) => {
-    placementMap.set(p.song.id, p);
-  });
-
-  const totalDuration = songs.reduce((sum, s) => sum + s.durationMs, 0);
+  const lastIndex = songs.length - 1;
 
   return (
-    <div className="song-list">
-      <h3>
-        Songs ({songs.length}){' '}
-        <span className="song-list-duration">{formatDuration(totalDuration)}</span>
-      </h3>
-      <ul className="song-list-items">
+    <section className="card card-flush">
+      <div className="card-header song-list-header">
+        <h2 className="card-title">Running order</h2>
+        <span className="card-hint">arrows move a song</span>
+      </div>
+
+      <ol className="song-list">
         {songs.map((song, index) => {
-          const placement = placementMap.get(song.id);
-          const isDragOver = dragOverIndex === index;
+          const placement: SongPlacement | undefined = placements[index];
+          // Anything starting at or after the finish never reaches the runner's
+          // ears, and neither does anything the placement pass ran out of race
+          // for.
+          const played =
+            placement !== undefined && placement.startTime < finishSeconds
+              ? placement
+              : undefined;
+
+          const rowClass = [
+            'song-row',
+            played ? '' : 'song-row-after',
+            dragFrom === index ? 'song-row-dragging' : '',
+            dragOver === index && dragFrom !== index ? 'song-row-drop' : '',
+          ]
+            .filter(Boolean)
+            .join(' ');
 
           return (
             <li
               key={`${song.id}-${index}`}
-              className={`song-item ${isDragOver ? 'song-item-drag-over' : ''}`}
-              draggable={!!onReorder}
-              onDragStart={(e) => handleDragStart(e, index)}
+              className={rowClass}
+              draggable
+              onDragStart={() => setDragFrom(index)}
+              onDragOver={(event) => handleDragOver(event, index)}
+              onDrop={(event) => handleDrop(event, index)}
               onDragEnd={handleDragEnd}
-              onDragOver={(e) => handleDragOver(e, index)}
-              onDrop={(e) => handleDrop(e, index)}
             >
-              {onReorder && (
-                <span className="song-drag-handle" title="Drag to reorder">
-                  &#x2630;
-                </span>
-              )}
+              <span className="song-index num">{index + 1}</span>
+
               {song.albumArt ? (
                 <img
+                  className="song-art"
                   src={song.albumArt}
                   alt=""
-                  className="song-album-art"
+                  width={44}
+                  height={44}
                   loading="lazy"
                 />
               ) : (
-                <div className="song-album-art song-album-art-placeholder" />
-              )}
-              <div className="song-info">
-                <span className="song-name">{song.name}</span>
-                <span className="song-artist">{song.artist}</span>
-              </div>
-              <div className="song-meta">
-                <span className="song-duration">
-                  {formatDuration(song.durationMs)}
+                <span className="song-art song-art-empty">
+                  <Icon name="music" size={18} />
                 </span>
-                {placement && (
-                  <span className="song-km">
-                    km {(placement.startDistance / 1000).toFixed(1)}
-                  </span>
-                )}
-              </div>
-              {onDelete && (
-                <button
-                  className="song-delete-btn"
-                  onClick={() => onDelete(song.id)}
-                  title="Remove song"
-                >
-                  &times;
-                </button>
               )}
+
+              <div className="song-main">
+                <span className="song-name truncate">{song.name}</span>
+                <span className="song-artist truncate">{song.artist}</span>
+              </div>
+
+              <div className="song-foot">
+                <div className="song-badges">
+                  {played ? (
+                    <>
+                      <span className="song-badge song-badge-km num">
+                        km {(played.startDistance / 1000).toFixed(1)}
+                      </span>
+                      <span className="song-badge num">
+                        {formatElapsed(played.startTime)}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="song-badge song-badge-after">
+                      <Icon name="flag" size={12} />
+                      after the finish
+                    </span>
+                  )}
+                  <span className="song-length num">
+                    {formatMinutesSeconds(song.durationMs / 1000)}
+                  </span>
+                </div>
+
+                <div className="song-ctls">
+                  <button
+                    type="button"
+                    className="btn-icon song-ctl"
+                    onClick={() => onMove(index, index - 1)}
+                    disabled={index === 0}
+                    aria-label={`Move ${song.name} earlier`}
+                  >
+                    <Icon
+                      name="chevronDown"
+                      size={20}
+                      className="song-icon-up"
+                    />
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-icon song-ctl"
+                    onClick={() => onMove(index, index + 1)}
+                    disabled={index === lastIndex}
+                    aria-label={`Move ${song.name} later`}
+                  >
+                    <Icon name="chevronDown" size={20} />
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-icon song-ctl song-ctl-delete"
+                    onClick={() => onDelete(song.id)}
+                    aria-label={`Remove ${song.name}`}
+                  >
+                    <Icon name="trash" size={18} />
+                  </button>
+                </div>
+              </div>
             </li>
           );
         })}
-      </ul>
-    </div>
+      </ol>
+    </section>
   );
 }

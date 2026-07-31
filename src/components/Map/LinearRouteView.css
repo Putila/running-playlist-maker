@@ -1,0 +1,29 @@
+/* =========================================================================
+   LinearRouteView — the elevation backdrop behind the song strip.
+   Song blocks keep their own palette; everything else follows the tokens.
+   ========================================================================= */
+
+.linear-elev-grad-top {
+  stop-color: var(--water);
+  stop-opacity: 0.18;
+}
+
+.linear-elev-grad-bottom {
+  stop-color: var(--water);
+  stop-opacity: 0.03;
+}
+
+.linear-elev-path {
+  stroke: var(--water);
+  stroke-opacity: 0.35;
+}
+
+.linear-route-hint {
+  position: absolute;
+  left: var(--sp-4);
+  right: var(--sp-4);
+  bottom: var(--sp-2);
+  text-align: center;
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+}

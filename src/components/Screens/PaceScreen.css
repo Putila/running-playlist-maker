@@ -1,0 +1,562 @@
+/* =========================================================================
+   Pace tab — target, strategy, splits, and the scenario comparison
+   Every colour and step comes from the tokens in src/index.css so the screen
+   follows light and dark mode without a media query of its own.
+   ========================================================================= */
+
+.pace-screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-width: 0;
+
+  /* One source of truth for the splits grid: the header labels and the rows
+     underneath them must never drift apart. */
+  --pace-split-cols: 32px minmax(0, 1fr) 42px 58px;
+}
+
+/* Cards are plain blocks, so trailing notes buy their own breathing room. */
+.pace-screen .card > .card-note {
+  margin-top: var(--sp-3);
+}
+
+/* =========================================================================
+   Target presets
+   ========================================================================= */
+
+/* Three classes deep so the shared .chip-row margin shorthand cannot win on
+   source order and flatten this back against the stepper. */
+.pace-screen .chip-row.pace-target-presets {
+  margin-top: var(--sp-4);
+}
+
+/* =========================================================================
+   Strategy picker
+   ========================================================================= */
+
+.pace-strategy-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.pace-strategy {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 22px;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: var(--tap);
+  padding: var(--sp-3);
+  text-align: left;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  /* The sparkline inherits this, so the profile lights up with the card. */
+  color: var(--text-faint);
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.pace-strategy:active {
+  background: var(--surface-3);
+}
+
+.pace-strategy-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.pace-strategy-spark {
+  display: block;
+  min-width: 0;
+}
+
+.pace-sparkline {
+  display: block;
+  width: 100%;
+  height: 22px;
+  fill: currentColor;
+}
+
+.pace-strategy-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pace-strategy-name {
+  font-size: var(--fs-md);
+  font-weight: 650;
+  color: var(--text);
+}
+
+.pace-strategy-active .pace-strategy-name {
+  color: var(--accent);
+}
+
+.pace-strategy-desc {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.pace-strategy-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+}
+
+/* =========================================================================
+   Splits
+   ========================================================================= */
+
+.pace-splits-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-4) var(--sp-3);
+}
+
+.pace-splits-columns {
+  display: grid;
+  grid-template-columns: var(--pace-split-cols);
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-4) var(--sp-2);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.pace-splits-columns > span:nth-child(3),
+.pace-splits-columns > span:nth-child(4) {
+  text-align: right;
+}
+
+.pace-splits > li + li {
+  border-top: 1px solid var(--border);
+}
+
+.pace-split {
+  display: grid;
+  grid-template-columns: var(--pace-split-cols);
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+  min-height: var(--tap);
+  padding: var(--sp-2) var(--sp-4);
+  text-align: left;
+  color: var(--text);
+  transition: background 0.12s;
+}
+
+.pace-split:active {
+  background: var(--surface-2);
+}
+
+.pace-split-km {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  color: var(--text-muted);
+  line-height: 1.2;
+}
+
+.pace-split-partial {
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--text-faint);
+}
+
+.pace-split-track {
+  display: block;
+  height: 8px;
+  border-radius: var(--r-full);
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+.pace-split-bar {
+  display: block;
+  height: 100%;
+  border-radius: var(--r-full);
+  background: var(--accent);
+  transition: width 0.18s ease-out, background 0.18s;
+}
+
+/* Faster than the plan's own average — a negative split reads as a colour
+   change down the column, before any number is read. */
+.pace-split-bar-fast {
+  background: var(--ok);
+}
+
+.pace-split-pace {
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  text-align: right;
+}
+
+.pace-split-time {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+  text-align: right;
+}
+
+/* =========================================================================
+   Flatten to one pace
+   ========================================================================= */
+
+.pace-flat-preview {
+  margin: var(--sp-3) 0;
+  text-align: center;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+/* =========================================================================
+   Compare — scenarios
+   ========================================================================= */
+
+.pace-scenarios {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.pace-scenario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+
+.pace-scenario-fastest {
+  border-color: var(--pace-scenario-color, var(--border-strong));
+}
+
+.pace-scenario-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.pace-scenario-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-md);
+  font-weight: 650;
+}
+
+.pace-scenario-dot {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: var(--r-full);
+  background: var(--pace-scenario-color, var(--text-faint));
+}
+
+.pace-scenario-badge {
+  flex-shrink: 0;
+  padding: 2px var(--sp-2);
+  border: 1px solid var(--pace-scenario-color, var(--border-strong));
+  border-radius: var(--r-full);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pace-scenario-color, var(--text-muted));
+}
+
+.pace-scenario-body {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+/* The nudge buttons keep their 44px height but give back side padding the
+   finish time needs at 390px. */
+.pace-scenario-body .btn {
+  padding: 0 var(--sp-4);
+}
+
+.pace-scenario-value {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  text-align: center;
+}
+
+.pace-scenario-finish {
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.pace-scenario-meta {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.pace-scenario-sep {
+  margin: 0 var(--sp-1);
+  color: var(--text-faint);
+}
+
+/* =========================================================================
+   Compare — divergence chart
+   ========================================================================= */
+
+.pace-diverge {
+  position: relative;
+  /* Gutter for the ahead/behind labels so no line ever runs under them. */
+  padding-left: calc(var(--sp-10) + var(--sp-2));
+}
+
+.pace-diverge-edge {
+  position: absolute;
+  left: 0;
+  width: var(--sp-10);
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+  pointer-events: none;
+}
+
+.pace-diverge-edge-top {
+  top: 0;
+}
+
+.pace-diverge-edge-bottom {
+  bottom: 0;
+}
+
+/* Stretched to fit rather than scaled uniformly, so the chart is fluid in width
+   and fixed in height. Every stroke below opts out of that distortion. */
+.pace-diverge-svg {
+  display: block;
+  width: 100%;
+  height: 120px;
+}
+
+.pace-diverge-zero {
+  stroke: var(--border-strong);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.pace-diverge-line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pace-diverge-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--sp-1);
+  padding-left: calc(var(--sp-10) + var(--sp-2));
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+}
+
+.pace-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2) var(--sp-4);
+  margin-top: var(--sp-3);
+}
+
+.pace-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+.pace-legend-swatch {
+  width: 14px;
+  height: 3px;
+  flex-shrink: 0;
+  border-radius: var(--r-full);
+}
+
+.pace-legend-delta {
+  color: var(--text-faint);
+}
+
+/* =========================================================================
+   Compare — pace band
+   ========================================================================= */
+
+.pace-band-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-4) var(--sp-3);
+}
+
+.pace-band-scroller {
+  max-height: 264px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  /* Do not hand the scroll on to the screen behind when this list bottoms out. */
+  overscroll-behavior-y: contain;
+}
+
+.pace-band-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 40px;
+  padding: var(--sp-2) var(--sp-4);
+  font-size: var(--fs-md);
+}
+
+.pace-band-row + .pace-band-row {
+  border-top: 1px solid var(--border);
+}
+
+.pace-band-row-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.pace-band-pace {
+  font-weight: 650;
+}
+
+.pace-band-unit {
+  margin-left: 2px;
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  color: var(--text-faint);
+}
+
+.pace-band-row-active .pace-band-unit {
+  color: var(--accent);
+}
+
+.pace-band-tag {
+  text-align: center;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.pace-band-finish {
+  color: var(--text-muted);
+}
+
+.pace-band-row-active .pace-band-pace,
+.pace-band-row-active .pace-band-finish {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* =========================================================================
+   Compare — equivalent races
+   ========================================================================= */
+
+.pace-table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.pace-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+
+.pace-table th,
+.pace-table td {
+  padding: var(--sp-2);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.pace-table th:first-child,
+.pace-table td:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
+.pace-table th:last-child,
+.pace-table td:last-child {
+  padding-right: 0;
+}
+
+.pace-table thead th {
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  border-bottom: 1px solid var(--border);
+}
+
+.pace-table tbody th {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.pace-table tbody td {
+  color: var(--text-muted);
+}
+
+.pace-table tbody tr + tr th,
+.pace-table tbody tr + tr td {
+  border-top: 1px solid var(--border);
+}
+
+.pace-table-row-active th,
+.pace-table-row-active td {
+  color: var(--accent);
+}
+
+.pace-table-tag {
+  margin-left: var(--sp-2);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+/* =========================================================================
+   Desktop — the screen is still one column, just a calmer one
+   ========================================================================= */
+
+@media (min-width: 900px) {
+  .pace-screen {
+    --pace-split-cols: 44px minmax(0, 1fr) 56px 72px;
+  }
+
+  .pace-diverge-svg {
+    height: 140px;
+  }
+
+  .pace-band-scroller {
+    max-height: 320px;
+  }
+}

@@ -5,8 +5,8 @@ import type {
   SongPlacement,
   TrackPoint,
 } from '../types/index.ts';
-import { calculateSegmentTime } from './pace.ts';
 import { interpolateAlongTrack } from './geo.ts';
+import { buildTimeTable, timeToDistance } from './timing.ts';
 
 /**
  * Split track points into per-kilometer segments.
@@ -39,61 +39,6 @@ export function splitIntoKilometerSegments(
   }
 
   return segments;
-}
-
-/**
- * Build a cumulative time array aligned with kilometer segments.
- * Returns an array of { distance, cumulativeTime } for segment boundaries.
- */
-function buildTimeTable(
-  segments: KilometerSegment[],
-  paces: PaceEntry[],
-): { distance: number; cumulativeTime: number }[] {
-  const table: { distance: number; cumulativeTime: number }[] = [];
-  let cumTime = 0;
-
-  // Start at distance 0
-  table.push({ distance: 0, cumulativeTime: 0 });
-
-  for (const seg of segments) {
-    const pace = paces.find((p) => p.kmIndex === seg.kmIndex);
-    const paceMinPerKm = pace?.paceMinPerKm ?? 5.5; // default pace
-    const segDist = seg.endDistance - seg.startDistance;
-    const segTime = calculateSegmentTime(segDist, paceMinPerKm);
-    cumTime += segTime;
-    table.push({ distance: seg.endDistance, cumulativeTime: cumTime });
-  }
-
-  return table;
-}
-
-/**
- * Given a cumulative time, find the corresponding distance using the time table.
- */
-function timeToDistance(
-  time: number,
-  timeTable: { distance: number; cumulativeTime: number }[],
-): number {
-  if (time <= 0) return 0;
-
-  const last = timeTable[timeTable.length - 1];
-  if (time >= last.cumulativeTime) return last.distance;
-
-  for (let i = 1; i < timeTable.length; i++) {
-    const prev = timeTable[i - 1];
-    const curr = timeTable[i];
-
-    if (time >= prev.cumulativeTime && time <= curr.cumulativeTime) {
-      const timeFraction =
-        curr.cumulativeTime === prev.cumulativeTime
-          ? 0
-          : (time - prev.cumulativeTime) /
-            (curr.cumulativeTime - prev.cumulativeTime);
-      return prev.distance + timeFraction * (curr.distance - prev.distance);
-    }
-  }
-
-  return last.distance;
 }
 
 /**

@@ -1,4 +1,5 @@
 import { parsePace, parseTime } from './pace.ts';
+import { addDays, parseLocalDate, toIsoDateString } from './raceDates.ts';
 import type { CoachInput, GoalEventType, TrainingPlan, TrainingWeek } from '../types/index.ts';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -25,23 +26,9 @@ const PEAK_LONG_RUN_KM: Record<GoalEventType, number> = {
   marathon: 32,
 };
 
-export function parseLocalDate(value: string): Date {
-  const [year, month, day] = value.split('-').map(Number);
-  return new Date(year, month - 1, day);
-}
-
-export function toIsoDateString(date: Date): string {
-  const year = date.getFullYear();
-  const month = `${date.getMonth() + 1}`.padStart(2, '0');
-  const day = `${date.getDate()}`.padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
-export function addDays(date: Date, days: number): Date {
-  const next = new Date(date);
-  next.setDate(next.getDate() + days);
-  return next;
-}
+// Date primitives live in raceDates.ts so the coach and the fuelling planner
+// agree on how a 'YYYY-MM-DD' race date maps onto a local calendar day.
+export { parseLocalDate, toIsoDateString, addDays } from './raceDates.ts';
 
 function roundToSingleDecimal(value: number): number {
   return Math.round(value * 10) / 10;

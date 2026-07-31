@@ -8,18 +8,24 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
   reporter: 'html',
   use: {
-    baseURL: 'http://localhost:5173',
+    baseURL: 'http://127.0.0.1:5173',
     trace: 'on-first-retry',
   },
   projects: [
+    // The app is phone-first, so the phone profile is the primary target and
+    // runs first.
     {
-      name: 'chromium',
+      name: 'mobile',
+      use: { ...devices['Pixel 5'] },
+    },
+    {
+      name: 'desktop',
       use: { ...devices['Desktop Chrome'] },
     },
   ],
   webServer: {
     command: 'npm run dev',
-    url: 'http://localhost:5173',
+    url: 'http://127.0.0.1:5173',
     reuseExistingServer: !process.env.CI,
   },
 })
