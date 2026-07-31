@@ -56,15 +56,19 @@ The app uses **Authorization Code with PKCE**. There is no client secret and no
 backend — nothing but your browser ever holds a token.
 
 1. Create an app at <https://developer.spotify.com/dashboard>.
-2. Register **both** redirect URIs, exactly:
-   - `http://127.0.0.1:5173/` for local development
-   - `https://mara-helper.web.app/` for the deployed site
+2. Register the redirect URIs. **Spotify matches them byte for byte, and a
+   trailing slash is a different URI** — this is the single most common way to
+   get `redirect_uri: Not matching configuration`. Register exactly:
+   - `https://mara-helper.web.app` — no trailing slash, matches `.env.production`
+   - `http://127.0.0.1:5173/callback` — matches the `.env` below
 3. Create a `.env` (gitignored) with your client ID:
 
    ```
    VITE_SPOTIFY_CLIENT_ID=your_client_id
-   VITE_SPOTIFY_REDIRECT_URI=http://127.0.0.1:5173/
+   VITE_SPOTIFY_REDIRECT_URI=http://127.0.0.1:5173/callback
    ```
+
+   Whatever you put here must appear character-for-character in the dashboard.
 
    `.env.production` already overrides the redirect URI for deployed builds, so
    a production build picks up the Firebase URL automatically.
