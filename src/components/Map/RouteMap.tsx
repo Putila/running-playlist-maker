@@ -13,6 +13,7 @@ import type { TrackPoint, SongPlacement, KilometerSegment } from '../../types/in
 import type { GpxWaypoint } from '../../utils/gpx.ts';
 import { interpolateAlongTrack } from '../../utils/geo.ts';
 import { classifyStation, type RaceStation, type StationKind } from '../../utils/raceSchedule.ts';
+import { useThemeColors } from '../../hooks/useThemeColors.ts';
 import './RouteMap.css';
 
 const SONG_COLORS = [
@@ -193,6 +194,9 @@ export default function RouteMap({
   showTiles = true,
   resizeSignal,
 }: RouteMapProps) {
+  // Leaflet needs real colour values, not custom properties; see useThemeColors.
+  const theme = useThemeColors(['accent', 'bg'] as const);
+
   // Waypoints carry no kind of their own, so pair them with the classified
   // station at the same coordinates and fall back to reading the name.
   const stationsByPosition = useMemo(() => {
@@ -246,7 +250,12 @@ export default function RouteMap({
       {showTiles && (
         <Polyline
           positions={routePositions}
-          pathOptions={{ className: 'route-casing-line', weight: 8 }}
+          pathOptions={{
+            className: 'route-casing-line',
+            color: theme.bg,
+            opacity: 0.5,
+            weight: 8,
+          }}
         />
       )}
 
@@ -255,6 +264,8 @@ export default function RouteMap({
         positions={routePositions}
         pathOptions={{
           className: `route-base-line ${showTiles ? '' : 'route-base-line-plain'}`,
+          color: theme.accent,
+          opacity: showTiles ? 0.95 : 0.9,
           weight: showTiles ? 4.5 : 4,
         }}
       />
