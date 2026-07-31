@@ -50,3 +50,36 @@ export interface SpotifyPlaylist {
 }
 
 export type MapViewMode = 'map' | 'routeOnly' | 'linear';
+
+export type GoalEventType = '5k' | '10k' | 'half_marathon' | 'marathon';
+
+export interface CoachInput {
+  eventType: GoalEventType;
+  goalDate: string; // YYYY-MM-DD
+  targetTime: string; // H:MM:SS or H:MM
+  weeklyMileageKm: number;
+  longRunKm: number;
+  easyPace: string; // M:SS
+}
+
+export interface TrainingWeek {
+  weekIndex: number;
+  weekStart: string; // YYYY-MM-DD
+  weekEnd: string; // YYYY-MM-DD
+  totalKm: number;
+  longRunKm: number;
+  focus: string;
+  keyWorkout: string;
+}
+
+export interface TrainingPlan {
+  eventType: GoalEventType;
+  goalDate: string;
+  targetTimeSeconds: number;
+  targetPaceMinPerKm: number;
+  easyPaceMinPerKm: number;
+  totalWeeks: number;
+  peakWeeklyKm: number;
+  peakLongRunKm: number;
+  weeks: TrainingWeek[];
+}

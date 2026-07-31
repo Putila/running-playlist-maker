@@ -1,0 +1,52 @@
+import { describe, it, expect } from 'vitest';
+import { generateTrainingPlan } from '../coach.ts';
+import type { CoachInput } from '../../types/index.ts';
+
+describe('generateTrainingPlan', () => {
+  const baseInput: CoachInput = {
+    eventType: 'half_marathon',
+    goalDate: '2026-03-01',
+    targetTime: '1:50:00',
+    weeklyMileageKm: 25,
+    longRunKm: 12,
+    easyPace: '6:00',
+  };
+
+  it('creates a week-by-week plan with race week', () => {
+    const plan = generateTrainingPlan(baseInput, new Date(2026, 0, 1));
+
+    expect(plan.totalWeeks).toBe(9);
+    expect(plan.weeks).toHaveLength(9);
+    expect(plan.weeks[0].weekStart).toBe('2026-01-01');
+    expect(plan.weeks[0].weekEnd).toBe('2026-01-07');
+    expect(plan.weeks[8].focus).toBe('Race');
+    expect(plan.weeks[8].longRunKm).toBeGreaterThanOrEqual(21);
+  });
+
+  it('calculates target pace from the goal time', () => {
+    const plan = generateTrainingPlan(
+      { ...baseInput, eventType: '10k', targetTime: '0:50:00', goalDate: '2026-02-12' },
+      new Date(2026, 0, 1),
+    );
+
+    expect(plan.targetPaceMinPerKm).toBeCloseTo(5, 4);
+  });
+
+  it('caps long run to a share of weekly mileage for non-race weeks', () => {
+    const plan = generateTrainingPlan(
+      { ...baseInput, weeklyMileageKm: 30, longRunKm: 18 },
+      new Date(2026, 0, 1),
+    );
+    const buildWeek = plan.weeks.find((week) => week.focus === 'Build');
+    expect(buildWeek).toBeDefined();
+    if (buildWeek) {
+      expect(buildWeek.longRunKm).toBeLessThanOrEqual(buildWeek.totalKm * 0.6 + 0.01);
+    }
+  });
+
+  it('throws when the goal date is not in the future', () => {
+    expect(() =>
+      generateTrainingPlan(baseInput, new Date(2026, 2, 2)),
+    ).toThrow('Goal date must be in the future.');
+  });
+});
