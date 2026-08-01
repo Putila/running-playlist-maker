@@ -549,3 +549,89 @@
     height: 52dvh;
   }
 }
+
+/* ===== Settings sheet ===== */
+
+.settings-build {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  margin: 0;
+}
+
+.settings-build-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  font-size: var(--fs-sm);
+}
+
+.settings-build-row dt {
+  color: var(--text-muted);
+}
+
+.settings-build-row dd {
+  margin: 0;
+  font-weight: 650;
+}
+
+.settings-progress {
+  height: 6px;
+  border-radius: var(--r-full);
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+.settings-progress-fill {
+  height: 100%;
+  border-radius: var(--r-full);
+  background: var(--spotify);
+  transition: width 0.2s ease-out;
+}
+
+.settings-spin {
+  animation: music-spin 1.1s linear infinite;
+}
+
+/* ===== App-wide tempo scan indicator =====
+   Sits between the top bar and the screen, in the shell's grid, so a scan
+   started on the Music tab stays visible from anywhere. A thousand-track mix
+   scan takes long enough that navigating away is the normal thing to do. */
+
+.app-shell-scanning {
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+}
+
+.scan-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+  overflow: hidden;
+  z-index: 19;
+}
+
+.scan-bar-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background: var(--spotify-soft);
+  transition: width 0.2s ease-out;
+}
+
+.scan-bar-label {
+  position: relative;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  color: var(--spotify);
+}

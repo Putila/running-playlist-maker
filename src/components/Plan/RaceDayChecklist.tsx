@@ -1,8 +1,10 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import Icon from '../ui/Icon.tsx';
 import { usePersistentState } from '../../hooks/usePersistentState.ts';
 import { formatPace } from '../../utils/pace.ts';
+import { formatInteger } from '../../utils/locale.ts';
 import { clockAfter } from '../../utils/raceDates.ts';
 import type { FuelingPlan } from '../../utils/fueling.ts';
 import type { FuelSettings } from '../../types/index.ts';
@@ -41,6 +43,7 @@ export default function RaceDayChecklist({
   hasRoute,
   playlistSaved,
 }: RaceDayChecklistProps) {
+  const { t } = useTranslation();
   const [checked, setChecked] = usePersistentState<Record<string, boolean>>(
     STORAGE_KEY,
     {},
@@ -58,83 +61,112 @@ export default function RaceDayChecklist({
     const list: ChecklistItem[] = [
       {
         id: 'breakfast',
-        text: `Breakfast ${morning.hoursBefore} h before: ${morning.carbGrams} g carbs`,
+        text: t('plan.checklist.breakfast', {
+          hours: formatInteger(morning.hoursBefore),
+          grams: formatInteger(morning.carbGrams),
+        }),
         hint: breakfastClock
-          ? `About ${breakfastClock}, low fibre and low fat`
-          : 'Low fibre and low fat',
+          ? t('plan.checklist.breakfastHintClock', { clock: breakfastClock })
+          : t('plan.checklist.breakfastHint'),
       },
     ];
 
     if (preLoad) {
+      // The step's own label is prose in the fuelling planner's language; the
+      // hours it holds survive translation, so the sentence is rebuilt here.
       list.push({
         id: 'preload',
-        text: `Drink ${preLoad.fluidMl} ml ${preLoad.label}`,
-        hint: preLoad.sodiumMg > 0 ? `With about ${preLoad.sodiumMg} mg sodium` : undefined,
+        text:
+          preLoad.hoursBefore >= 1
+            ? t('plan.checklist.preloadHours', {
+                ml: formatInteger(preLoad.fluidMl),
+                hours: formatInteger(preLoad.hoursBefore),
+              })
+            : t('plan.checklist.preloadMinutes', {
+                ml: formatInteger(preLoad.fluidMl),
+                minutes: formatInteger(preLoad.hoursBefore * 60),
+              }),
+        hint:
+          preLoad.sodiumMg > 0
+            ? t('plan.checklist.preloadHint', { mg: formatInteger(preLoad.sodiumMg) })
+            : undefined,
       });
     }
 
     if (inRace.servingCount > 0) {
       list.push({
         id: 'gels',
-        text: `Carry ${inRace.servingCount} gels (${inRace.totalCarbGrams} g of carbs)`,
-        hint: `${inRace.carbGramsPerServing} g each, one about every ${Math.max(
-          1,
-          Math.round(inRace.raceDurationSeconds / 60 / inRace.servingCount),
-        )} min`,
+        text: t('plan.checklist.gels', {
+          count: inRace.servingCount,
+          grams: formatInteger(inRace.totalCarbGrams),
+        }),
+        hint: t('plan.checklist.gelsHint', {
+          grams: formatInteger(inRace.carbGramsPerServing),
+          minutes: formatInteger(
+            Math.max(1, Math.round(inRace.raceDurationSeconds / 60 / inRace.servingCount)),
+          ),
+        }),
       });
     }
 
     list.push(
       {
         id: 'fluid',
-        text: `Fill bottle: ${hydration.inRaceFluidMlPerHour} ml per hour`,
-        hint: `About ${inRace.totalFluidMl} ml across the race`,
+        text: t('plan.checklist.fluid', {
+          ml: formatInteger(hydration.inRaceFluidMlPerHour),
+        }),
+        hint: t('plan.checklist.fluidHint', { ml: formatInteger(inRace.totalFluidMl) }),
       },
       {
         id: 'shoes',
-        text: 'Shoes you have already raced or run long in',
+        text: t('plan.checklist.shoes'),
       },
       {
         id: 'number',
-        text: 'Race number and safety pins',
+        text: t('plan.checklist.number'),
       },
       {
         id: 'lube',
-        text: 'Anti-chafe tape or lube',
+        text: t('plan.checklist.lube'),
       },
       {
         id: 'kit',
-        text: `Kit for ${fuel.temperatureC} C and ${fuel.humidityPct}% humidity`,
-        hint: 'Check the forecast again the night before',
+        text: t('plan.checklist.kit', {
+          temperature: formatInteger(fuel.temperatureC),
+          humidity: formatInteger(fuel.humidityPct),
+        }),
+        hint: t('plan.checklist.kitHint'),
       },
       {
         id: 'charge',
-        text: 'Watch and phone charged, playlist saved offline',
+        text: t('plan.checklist.charge'),
       },
       {
         id: 'pacing',
-        text: `Pace plan on your wrist: ${formatPace(avgPaceMinPerKm)}/km average`,
+        text: t('plan.checklist.pacing', { pace: formatPace(avgPaceMinPerKm) }),
       },
       {
         id: 'route',
-        text: 'Route loaded',
+        text: t('plan.checklist.route'),
         auto: true,
         autoDone: hasRoute,
-        hint: hasRoute ? 'Loaded on the Route tab' : 'Add a GPX on the Route tab',
+        hint: hasRoute
+          ? t('plan.checklist.routeHintLoaded')
+          : t('plan.checklist.routeHintMissing'),
       },
       {
         id: 'playlist',
-        text: 'Playlist saved to Spotify',
+        text: t('plan.checklist.playlist'),
         auto: true,
         autoDone: playlistSaved,
         hint: playlistSaved
-          ? 'Order pushed from the Music tab'
-          : 'Save the new order on the Music tab',
+          ? t('plan.checklist.playlistHintSaved')
+          : t('plan.checklist.playlistHintMissing'),
       },
     );
 
     return list;
-  }, [fuelingPlan, fuel, raceStartTime, avgPaceMinPerKm, hasRoute, playlistSaved]);
+  }, [fuelingPlan, fuel, raceStartTime, avgPaceMinPerKm, hasRoute, playlistSaved, t]);
 
   const isDone = (item: ChecklistItem) =>
     item.auto ? item.autoDone === true : checked[item.id] === true;
@@ -150,17 +182,17 @@ export default function RaceDayChecklist({
   return (
     <section className="card">
       <div className="card-header">
-        <h3 className="card-title">Race-day checklist</h3>
+        <h3 className="card-title">{t('plan.checklist.title')}</h3>
         {manualDoneCount > 0 && (
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => setChecked({})}>
-            Clear
+            {t('plan.checklist.clear')}
           </button>
         )}
       </div>
 
       <div className="plan-progress">
         <p className="plan-progress-text num">
-          {doneCount} of {items.length} done
+          {t('plan.checklist.progress', { done: doneCount, total: items.length })}
         </p>
         <div
           className="plan-progress-track"
@@ -168,7 +200,7 @@ export default function RaceDayChecklist({
           aria-valuenow={doneCount}
           aria-valuemin={0}
           aria-valuemax={items.length}
-          aria-label="Checklist progress"
+          aria-label={t('plan.checklist.progressAriaLabel')}
         >
           <div className="plan-progress-fill" style={{ width: `${percent}%` }} />
         </div>

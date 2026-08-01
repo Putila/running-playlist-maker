@@ -1,5 +1,9 @@
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+
 import Icon from '../ui/Icon.tsx';
 import { formatTotalTime } from '../../utils/pace.ts';
+import { formatInteger } from '../../utils/locale.ts';
 import { clockAfter, daysUntil, formatLongDate } from '../../utils/raceDates.ts';
 
 interface CountdownCardProps {
@@ -21,13 +25,37 @@ interface Countdown {
  * The whole point of the plan tab is answering "how long have I got?", so the
  * countdown carries every shape of that answer rather than only "N days".
  */
-function countdownFor(raceDateIso: string): Countdown {
+function countdownFor(raceDateIso: string, t: TFunction): Countdown {
   const days = daysUntil(raceDateIso);
-  if (days === null) return { big: '--', word: 'no race date set', isNumber: false };
-  if (days < 0) return { big: 'Past', word: 'race day has passed', isNumber: false };
-  if (days === 0) return { big: 'Today', word: 'it is race day', isNumber: false };
-  if (days === 1) return { big: 'Tomorrow', word: 'one day to go', isNumber: false };
-  return { big: String(days), word: 'days to go', isNumber: true };
+  if (days === null) {
+    return { big: '--', word: t('plan.countdown.noDate'), isNumber: false };
+  }
+  if (days < 0) {
+    return {
+      big: t('plan.countdown.pastBig'),
+      word: t('plan.countdown.past'),
+      isNumber: false,
+    };
+  }
+  if (days === 0) {
+    return {
+      big: t('plan.countdown.todayBig'),
+      word: t('plan.countdown.today'),
+      isNumber: false,
+    };
+  }
+  if (days === 1) {
+    return {
+      big: t('plan.countdown.tomorrowBig'),
+      word: t('plan.countdown.tomorrow'),
+      isNumber: false,
+    };
+  }
+  return {
+    big: formatInteger(days),
+    word: t('plan.countdown.daysToGo'),
+    isNumber: true,
+  };
 }
 
 /**
@@ -40,7 +68,8 @@ export default function CountdownCard({
   raceStartTime,
   finishSeconds,
 }: CountdownCardProps) {
-  const countdown = countdownFor(raceDateIso);
+  const { t } = useTranslation();
+  const countdown = countdownFor(raceDateIso, t);
   const finishClock = clockAfter(raceStartTime, finishSeconds);
 
   return (
@@ -65,12 +94,12 @@ export default function CountdownCard({
 
       <div className="plan-countdown-clocks">
         <span className="plan-clock">
-          <span className="plan-clock-label">Start</span>
+          <span className="plan-clock-label">{t('plan.start')}</span>
           <span className="plan-clock-value num">{raceStartTime || '--:--'}</span>
         </span>
         <Icon name="chevronRight" size={16} className="plan-clock-arrow" />
         <span className="plan-clock plan-clock-end">
-          <span className="plan-clock-label">Finish about</span>
+          <span className="plan-clock-label">{t('plan.countdown.finishAbout')}</span>
           <span className="plan-clock-value num">{finishClock ?? '--:--'}</span>
           <span className="plan-clock-sub num">{formatTotalTime(finishSeconds)}</span>
         </span>

@@ -8,6 +8,9 @@ interface TopBarProps {
   /** Headline figure on the right, e.g. the projected finish time. */
   metric?: string;
   metricLabel?: string;
+  /** Race identity: name, date, start time, Spotify account. */
+  onRaceSetup?: () => void;
+  /** App preferences: language, appearance, build info. */
   onSettings?: () => void;
 }
 
@@ -20,6 +23,7 @@ export default function TopBar({
   subtitle,
   metric,
   metricLabel,
+  onRaceSetup,
   onSettings,
 }: TopBarProps) {
   const { t } = useTranslation();
@@ -40,14 +44,25 @@ export default function TopBar({
         </div>
       )}
 
+      {onRaceSetup && (
+        <button
+          type="button"
+          className="btn-icon"
+          onClick={onRaceSetup}
+          aria-label={t('shell.settings')}
+        >
+          <Icon name="calendar" size={20} />
+        </button>
+      )}
+
       {onSettings && (
         <button
           type="button"
           className="btn-icon"
           onClick={onSettings}
-          aria-label={t('shell.settings')}
+          aria-label={t('settings.open')}
         >
-          <Icon name="calendar" size={20} />
+          <Icon name="settings" size={20} />
         </button>
       )}
     </header>

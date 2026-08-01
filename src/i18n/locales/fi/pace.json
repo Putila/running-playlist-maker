@@ -1,1 +1,154 @@
-{}
+{
+  "view": {
+    "ariaLabel": "Vauhtinäkymä",
+    "plan": "Suunnitelma",
+    "compare": "Vertailu"
+  },
+  "stepper": {
+    "targetFaster_one": "{{count}} sekunti nopeammin",
+    "targetFaster_other": "{{count}} sekuntia nopeammin",
+    "targetSlower_one": "{{count}} sekunti hitaammin",
+    "targetSlower_other": "{{count}} sekuntia hitaammin",
+    "paceFaster_one": "{{count}} sekunti/km nopeammin",
+    "paceFaster_other": "{{count}} sekuntia/km nopeammin",
+    "paceSlower_one": "{{count}} sekunti/km hitaammin",
+    "paceSlower_other": "{{count}} sekuntia/km hitaammin"
+  },
+  "stat": {
+    "finish": "Maaliaika",
+    "onTarget": "tavoitteessa",
+    "vsTarget": "{{delta}} vs. tavoite"
+  },
+  "plan": {
+    "targetFinish": "tavoiteaika",
+    "presetsLabel": "Tavoiteajan esiasetukset",
+    "tapNote_one": "Jokainen napautus siirtää aikaa {{count}} sekunnin ja rakentaa kaikki kilometriajat uudelleen strategiasi mukaan.",
+    "tapNote_other": "Jokainen napautus siirtää aikaa {{count}} sekuntia ja rakentaa kaikki kilometriajat uudelleen strategiasi mukaan.",
+    "avgPace": "Keskivauhti",
+    "distance": "Matka",
+    "yourRoute": "Oma reitti",
+    "halfDefault": "Puolimaraton oletuksena"
+  },
+  "strategy": {
+    "title": "Strategia",
+    "hint": "Korkeampi palkki = nopeampi km",
+    "elevationNote": "Lataa GPX-reitti Reitti-välilehdellä, niin korkeuserot huomioiva suunnitelma avautuu."
+  },
+  "strategies": {
+    "even": {
+      "name": "Tasainen vauhti",
+      "description": "Sama vauhti joka kilometrillä"
+    },
+    "negative": {
+      "name": "Kiihtyvä vauhti",
+      "description": "Ensimmäinen puolisko hitaammin, toinen nopeammin"
+    },
+    "progressive": {
+      "name": "Nouseva vauhti",
+      "description": "Lähde rauhallisesti ja kiihdytä tasaisesti loppuun asti"
+    },
+    "conservative": {
+      "name": "Varovainen aloitus",
+      "description": "Ensimmäinen kolmannes rauhassa, keskiosa tavoitevauhdissa, loppu kovaa"
+    },
+    "elevation": {
+      "name": "Korkeuserot huomioiden",
+      "description": "Säätää vauhtia nousujen ja laskujen mukaan"
+    }
+  },
+  "cadence": {
+    "title": "Askeltiheys ja musiikin tempo",
+    "stepsPerMinute": "askelta minuutissa",
+    "atPace": "vauhdilla {{pace}}/km",
+    "oneBeatPerStep": "Yksi isku per askel",
+    "oneBeatPerTwoSteps": "Yksi isku per kaksi askelta",
+    "mostMusicHint": "tähän osuu suurin osa musiikista",
+    "measuredNote": "Sovitettu mittaamaasi lukemaan {{steps}} {{unit}} vauhdilla {{pace}}/km.",
+    "estimatedNote": "Arvioitu pituutesi perusteella ({{height}} cm). Pituuskorjaus on nyrkkisääntö – jos kellosi kertoo askeltiheytesi, sen syöttäminen on aina parempi.",
+    "caveat": "Iskun tahtiin juokseminen saa vauhdin lähinnä tuntumaan kevyemmältä ja auttaa pitämään rytmin. Näyttö siitä, että se tekisi sinusta nopeamman, on heikko – pidä tätä siis mukavuutena, ei ilmaisena vauhtina.",
+    "settings": {
+      "title": "Askeltiheys",
+      "sourceLabel": "Mistä askeltiheystavoite tulee",
+      "fromHeight": "Pituudesta",
+      "fromWatch": "Kellosta",
+      "heightLabel": "Pituus (cm)",
+      "heightNote": "Pidempi juoksija ottaa pidempiä askelia ja pyörittää jalkoja hitaammin samalla nopeudella. Tämä korjaus on nyrkkisääntö eikä julkaistu luku, joten se on vain lähtökohta – kellon lukema korvaa sen kokonaan.",
+      "measuredLabel": "Askeltiheys (askelta minuutissa)",
+      "measuredHint": "Kellosi keskimääräinen askeltiheys, eli molemmat jalat mukaan luettuina. Jos kello näyttää noin 85, kaksinkertaista luku.",
+      "measuredAtPace": "vauhti, jossa mitattu",
+      "fitNote": "Koko suunnitelma sovitetaan tästä yhdestä pisteestä, joten vauhti kannattaa saada oikein. Kilpailuvauhtisi on nyt <pace>{{pace}}</pace>/km."
+    }
+  },
+  "splits": {
+    "title": "Kilometriajat",
+    "hint": "Napauta kilometriä muokataksesi",
+    "columnKm": "km",
+    "columnPace": "vauhti",
+    "columnElapsed": "kokonaisaika",
+    "rowLabel": "Kilometri {{marker}}, {{pace}} min/km. Muokkaa.",
+    "emptyTitle": "Ei vielä kilometriaikoja",
+    "emptyText": "Aseta tavoiteaika, niin saat kilometrikohtaisen suunnitelman."
+  },
+  "split": {
+    "title": "Kilometri {{marker}}",
+    "titleFallback": "Kilometri",
+    "titleFinal": "Viimeiset {{meters}} m",
+    "paceUnit": "kilometrivauhti",
+    "thisKm": "Tämä km",
+    "elapsedAt": "Aika kohdassa",
+    "note": "Yhden kilometrin hidastaminen siirtää maaliaikaa, se ei ota sekunteja takaisin muualta. Palautus rakentaa kaikki kilometriajat uudelleen valitsemastasi strategiasta.",
+    "reset": "Palauta strategian mukaiseksi"
+  },
+  "flat": {
+    "title": "Sama vauhti koko matkalla",
+    "unit": "min/km",
+    "preview": "{{km}} km vauhdilla {{pace}} = {{time}}",
+    "apply": "Aseta kaikille kilometreille",
+    "note": "Ohittaa strategian profiilin eikä koske tavoiteaikaasi, joten yllä näkyvä maaliaika on se, jonka todella juoksisit."
+  },
+  "compare": {
+    "title": "Vaihtoehdot",
+    "hint": "Erot tavoitteeseen",
+    "goal": "Tavoite",
+    "safe": "Varma",
+    "stretch": "Rohkea",
+    "fastest": "nopein",
+    "baseline": "vertailukohta",
+    "vsGoal": "{{delta}} vs. tavoite",
+    "nudgeFaster_one": "{{label}}: {{count}} sekunti nopeammin",
+    "nudgeFaster_other": "{{label}}: {{count}} sekuntia nopeammin",
+    "nudgeSlower_one": "{{label}}: {{count}} sekunti hitaammin",
+    "nudgeSlower_other": "{{label}}: {{count}} sekuntia hitaammin",
+    "isYourPlan": "Tämä on suunnitelmasi",
+    "usePlan": "Ota tämä suunnitelmaksi",
+    "note_one": "{{safe}} ja {{stretch}} ovat {{count}} minuutin päässä tavoitteestasi kumpaankin suuntaan ja liikkuvat sen mukana. Kaikki kolme käyttävät nykyistä strategiaasi, joten vain maaliaika muuttuu.",
+    "note_other": "{{safe}} ja {{stretch}} ovat {{count}} minuutin päässä tavoitteestasi kumpaankin suuntaan ja liikkuvat sen mukana. Kaikki kolme käyttävät nykyistä strategiaasi, joten vain maaliaika muuttuu."
+  },
+  "diverge": {
+    "title": "Edellä / jäljessä tavoitetta",
+    "scale": "asteikko ±{{time}}",
+    "ahead": "edellä",
+    "behind": "jäljessä",
+    "chartLabel": "Kertynyt aika edellä tai jäljessä tavoitevaihtoehtoa",
+    "zeroLine": "nollaviiva",
+    "empty": "Säädä jotain vaihtoehtoa, niin näet mistä suunnitelmat eroavat."
+  },
+  "band": {
+    "title": "Vauhtitaulukko",
+    "over": "matkalla {{distance}} km",
+    "yourPlan": "oma suunnitelma"
+  },
+  "equivalent": {
+    "title": "Vastaavat kilpailut",
+    "columnDistance": "Matka",
+    "columnTime": "Aika",
+    "columnPace": "Vauhti",
+    "yourRace": "oma kilpailu",
+    "race5k": "5 km",
+    "race10k": "10 km",
+    "half": "Puolimaraton",
+    "marathon": "Maraton",
+    "distanceKm": "{{distance}} km",
+    "note": "Riegelin kaavalla lasketut arviot samalla kunnolla ja vastaavanlaisella reitillä – eivät tavoitteita sellaisenaan."
+  }
+}

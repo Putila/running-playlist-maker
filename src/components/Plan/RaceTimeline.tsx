@@ -1,9 +1,13 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 
 import Icon, { type IconName } from '../ui/Icon.tsx';
 import { formatPace, formatTotalTime } from '../../utils/pace.ts';
+import { formatDecimal, formatInteger } from '../../utils/locale.ts';
 import { clockAfter, formatMinutesSeconds } from '../../utils/raceDates.ts';
 import type { ScheduledFuelItem, StationTiming } from '../../utils/raceSchedule.ts';
+import { resolveFuelMessage } from '../Fuel/fuelFormat.ts';
 import type { Song, SongPlacement } from '../../types/index.ts';
 
 export type TimelineNodeKind = 'start' | 'gel' | 'drink' | 'cheer' | 'finish';
@@ -60,7 +64,7 @@ const KIND_RANK: Record<TimelineNodeKind, number> = {
 };
 
 function formatKm(meters: number): string {
-  return `${(meters / 1000).toFixed(1)} km`;
+  return `${formatDecimal(meters / 1000, 1)} km`;
 }
 
 function formatElapsed(seconds: number): string {
@@ -70,7 +74,7 @@ function formatElapsed(seconds: number): string {
 /** Trim a trailing '.0' so a block reads '20-21.1 km', not '20.0-21.1 km'. */
 function trimKm(km: number): string {
   const rounded = Math.round(km * 10) / 10;
-  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+  return Number.isInteger(rounded) ? formatInteger(rounded) : formatDecimal(rounded, 1);
 }
 
 /**
@@ -78,7 +82,10 @@ function trimKm(km: number): string {
  * nodes of their own: thirty of them would bury the six things that actually
  * need a decision, so each node carries whatever is playing when you reach it.
  */
-export function buildTimelineNodes(input: RaceTimelineInput): TimelineNode[] {
+export function buildTimelineNodes(
+  input: RaceTimelineInput,
+  t: TFunction,
+): TimelineNode[] {
   const {
     fuelSchedule,
     stationTimings,
@@ -100,8 +107,10 @@ export function buildTimelineNodes(input: RaceTimelineInput): TimelineNode[] {
       kind: 'start',
       distanceMeters: 0,
       elapsedSeconds: 0,
-      title: 'Start',
-      detail: `${(totalMeters / 1000).toFixed(2)} km ahead of you`,
+      title: t('plan.start'),
+      detail: t('plan.timeline.startDetail', {
+        distance: formatDecimal(totalMeters / 1000, 2),
+      }),
       song: songAt(0),
     },
   ];
@@ -112,8 +121,8 @@ export function buildTimelineNodes(input: RaceTimelineInput): TimelineNode[] {
       kind: item.kind === 'gel' ? 'gel' : 'drink',
       distanceMeters: item.distance,
       elapsedSeconds: item.elapsedSeconds,
-      title: item.label,
-      detail: item.detail,
+      title: resolveFuelMessage(t, item.label),
+      detail: resolveFuelMessage(t, item.detail),
       song: songAt(item.distance),
     });
   }
@@ -127,8 +136,8 @@ export function buildTimelineNodes(input: RaceTimelineInput): TimelineNode[] {
       kind: 'cheer',
       distanceMeters: timing.station.distance,
       elapsedSeconds: timing.elapsedSeconds,
-      title: timing.station.name || 'Cheering point',
-      detail: timing.station.description || 'Supporters on the course',
+      title: timing.station.name || t('plan.timeline.cheerPoint'),
+      detail: timing.station.description || t('plan.timeline.cheerDetail'),
       song: songAt(timing.station.distance),
     });
   }
@@ -138,8 +147,8 @@ export function buildTimelineNodes(input: RaceTimelineInput): TimelineNode[] {
     kind: 'finish',
     distanceMeters: totalMeters,
     elapsedSeconds: finishSeconds,
-    title: 'Finish',
-    detail: `${formatPace(avgPaceMinPerKm)}/km average`,
+    title: t('plan.finish'),
+    detail: t('plan.timeline.finishDetail', { pace: formatPace(avgPaceMinPerKm) }),
     // One metre back, because the finish sits on the far edge of the last song.
     song: songAt(Math.max(0, totalMeters - 1)),
   });
@@ -201,16 +210,21 @@ export default function RaceTimeline({
   raceStartTime,
   hasRoute,
 }: RaceTimelineProps) {
+  const { t } = useTranslation();
+
   const nodes = useMemo(
     () =>
-      buildTimelineNodes({
-        fuelSchedule,
-        stationTimings,
-        placements,
-        totalMeters,
-        finishSeconds,
-        avgPaceMinPerKm,
-      }),
+      buildTimelineNodes(
+        {
+          fuelSchedule,
+          stationTimings,
+          placements,
+          totalMeters,
+          finishSeconds,
+          avgPaceMinPerKm,
+        },
+        t,
+      ),
     [
       fuelSchedule,
       stationTimings,
@@ -218,6 +232,7 @@ export default function RaceTimeline({
       totalMeters,
       finishSeconds,
       avgPaceMinPerKm,
+      t,
     ],
   );
 
@@ -228,11 +243,8 @@ export default function RaceTimeline({
       <section className="card">
         <div className="empty-state">
           <Icon name="map" size={34} className="empty-state-icon" />
-          <p className="empty-state-title">No timeline yet</p>
-          <p className="empty-state-text">
-            Load your race route on the Route tab. Fuel stops, cheering points and
-            your playlist then line up on one distance axis here.
-          </p>
+          <p className="empty-state-title">{t('plan.timeline.emptyTitle')}</p>
+          <p className="empty-state-text">{t('plan.timeline.emptyText')}</p>
         </div>
       </section>
     );
@@ -243,9 +255,9 @@ export default function RaceTimeline({
   return (
     <section className="card plan-timeline">
       <header className="plan-timeline-head">
-        <h3 className="card-title">Race timeline</h3>
+        <h3 className="card-title">{t('plan.timeline.title')}</h3>
         <span className="card-hint num">
-          {stopCount} {stopCount === 1 ? 'stop' : 'stops'}
+          {t('plan.timeline.stopCount', { count: stopCount })}
         </span>
       </header>
 

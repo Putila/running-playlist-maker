@@ -39,14 +39,14 @@
       "daysToGo": "{{count}} päivää jäljellä",
       "tomorrow": "Huomenna",
       "raceDay": "Kilpailupäivä"
-    }
+    },
+    "scanning": "Tarkistetaan tempoja · {{done}}/{{total}}"
   },
   "setup": {
     "title": "Kilpailun tiedot",
     "raceName": "Kilpailun nimi",
     "raceDate": "Päivämäärä",
     "startTime": "Lähtöaika",
-    "language": "Kieli",
     "spotify": "Spotify",
     "today": "tänään",
     "daysToGo_one": "{{count}} päivä jäljellä",
@@ -57,6 +57,42 @@
   "spotify": {
     "connect": "Yhdistä Spotify",
     "disconnect": "Katkaise Spotify-yhteys",
-    "checking": "Tarkistetaan istuntoa…"
+    "checking": "Tarkistetaan istuntoa…",
+    "errors": {
+      "expired": "Spotify-istuntosi on vanhentunut. Yhdistä tili uudelleen.",
+      "forbidden": "Spotify hylkäsi pyynnön. Sinulla ei ehkä ole oikeutta muokata tätä soittolistaa.",
+      "notFound": "Spotify ei löytänyt sitä. Se on voitu poistaa.",
+      "rateLimited": "Spotify rajoittaa tämän sovelluksen pyyntöjä. Yritä hetken päästä uudelleen.",
+      "serverError": "Spotifyssa on juuri nyt ongelmia. Yritä pian uudelleen.",
+      "unexpected": "Spotifyn kanssa tapahtui virhe.",
+      "authDenied": "Spotify-käyttöoikeus evättiin. Yhdistä tili, jotta voit tuoda soittolistoja.",
+      "authFailed": "Spotify-kirjautuminen ei onnistunut. Yritä uudelleen.",
+      "refreshFailed": "Spotify-istuntoa ei saatu uusittua. Yhdistä tili uudelleen.",
+      "signInStart": "Spotify-kirjautumista ei saatu käynnistettyä.",
+      "saveOrder": "Uutta järjestystä ei saatu tallennettua Spotifyyn."
+    }
+  },
+  "settings": {
+    "title": "Asetukset",
+    "open": "Asetukset",
+    "language": "Kieli",
+    "theme": {
+      "label": "Ulkoasu",
+      "system": "Järjestelmä",
+      "light": "Vaalea",
+      "dark": "Tumma"
+    },
+    "tempoData": "Tempotiedot",
+    "tempoStored_one": "{{count}} kappaleen tempo tallennettu tälle laitteelle.",
+    "tempoStored_other": "{{count}} kappaleen tempo tallennettu tälle laitteelle.",
+    "tempoNone": "Tempoja ei ole vielä tarkistettu. Musiikki-välilehti osaa hakea ne.",
+    "tempoChecking": "Tarkistetaan {{done}}/{{total}}…",
+    "tempoForget": "Poista tallennetut tempot",
+    "build": "Tämä versio",
+    "version": "Versio",
+    "builtAt": "Käännetty",
+    "hardReload": "Lataa uudelleen palvelimelta",
+    "reloading": "Ladataan…",
+    "hardReloadNote": "Tyhjentää selaimen välimuistin ja hakee sovelluksen uudelleen. Käytä tätä, jos yllä näkyvä versio on vanhempi kuin odotat."
   }
 }

@@ -1,9 +1,11 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import {
   buildSplitDeltas,
   type ScenarioComparison,
 } from '../../utils/paceCompare.ts';
+import { formatDecimal } from '../../utils/locale.ts';
 import { formatMinutesSeconds } from '../../utils/raceDates.ts';
 import { formatSignedDelta } from './paceFormat.ts';
 
@@ -40,6 +42,7 @@ export default function DivergenceChart({
   comparison,
   totalDistanceKm,
 }: DivergenceChartProps) {
+  const { t } = useTranslation();
   const { results, deltasVsBaseline } = comparison;
 
   const series = useMemo(() => {
@@ -68,25 +71,29 @@ export default function DivergenceChart({
   return (
     <section className="card">
       <div className="card-header">
-        <h2 className="card-title">Ahead of / behind Goal</h2>
+        <h2 className="card-title">{t('pace.diverge.title')}</h2>
         <span className="card-hint num">
-          scale ±{formatMinutesSeconds(scaleSeconds)}
+          {t('pace.diverge.scale', {
+            time: formatMinutesSeconds(scaleSeconds),
+          })}
         </span>
       </div>
 
       {hasData ? (
         <>
           <div className="pace-diverge">
-            <span className="pace-diverge-edge pace-diverge-edge-top">ahead</span>
+            <span className="pace-diverge-edge pace-diverge-edge-top">
+              {t('pace.diverge.ahead')}
+            </span>
             <span className="pace-diverge-edge pace-diverge-edge-bottom">
-              behind
+              {t('pace.diverge.behind')}
             </span>
             <svg
               className="pace-diverge-svg"
               viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
               preserveAspectRatio="none"
               role="img"
-              aria-label="Cumulative time ahead of or behind the goal scenario"
+              aria-label={t('pace.diverge.chartLabel')}
             >
               <line
                 className="pace-diverge-zero"
@@ -121,7 +128,7 @@ export default function DivergenceChart({
 
           <div className="pace-diverge-axis num">
             <span>0 km</span>
-            <span>{totalDistanceKm.toFixed(1)} km</span>
+            <span>{formatDecimal(totalDistanceKm, 1)} km</span>
           </div>
 
           <ul className="pace-legend">
@@ -134,7 +141,7 @@ export default function DivergenceChart({
                 {result.scenario.label}
                 <span className="pace-legend-delta num">
                   {index === 0
-                    ? 'zero line'
+                    ? t('pace.diverge.zeroLine')
                     : formatSignedDelta(deltasVsBaseline[index])}
                 </span>
               </li>
@@ -142,9 +149,7 @@ export default function DivergenceChart({
           </ul>
         </>
       ) : (
-        <p className="card-note">
-          Adjust a scenario to see where the plans pull apart.
-        </p>
+        <p className="card-note">{t('pace.diverge.empty')}</p>
       )}
     </section>
   );

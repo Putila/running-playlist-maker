@@ -1,1 +1,257 @@
-{}
+{
+  "disclaimer": "This is general sports-nutrition guidance rather than individual medical or dietetic advice, so treat it as a starting point and practise every part of it in training before race day.",
+  "yourDetails": "Your details",
+  "tapToChange": "tap to change",
+  "viewAriaLabel": "Fuel view",
+  "views": {
+    "inRace": "In race",
+    "carbLoad": "Carb load",
+    "hydration": "Hydration"
+  },
+  "sweatRate": "Sweat rate",
+  "sweatRateValue": "{{rate, number}} L/h",
+  "measured": "measured",
+  "estimated": "estimated",
+  "stats": {
+    "carbs": "Carbs",
+    "fluid": "Fluid",
+    "sodium": "Sodium",
+    "gels": "Gels",
+    "gelsSub": "× {{grams}} g",
+    "totalCarbs": "Total carbs",
+    "totalFluid": "Total fluid",
+    "massLoss": "Mass loss",
+    "massLossSub": "of body mass",
+    "fluidCeiling": "ceiling {{ml}} ml/h",
+    "perHourFluid": "{{ml}} ml/h",
+    "perHourCarbs": "{{grams}} g/h",
+    "perHourSodium": "{{mg}} mg/h",
+    "grams": "{{grams}} g",
+    "millilitres": "{{ml}} ml",
+    "percent": "{{pct}} %"
+  },
+  "chips": {
+    "weightAria": "Body mass {{value, number}} kilograms. Edit your details.",
+    "temperatureAria": "Temperature {{value, number}} degrees celsius. Edit your details.",
+    "humidityAria": "Humidity {{value, number}} percent. Edit your details.",
+    "sweatRateMeasuredAria": "Sweat rate {{value, number}} litres per hour, measured. Edit your details.",
+    "sweatRateEstimatedAria": "Sweat rate {{value, number}} litres per hour, estimated. Edit your details.",
+    "weightValue": "{{value, number}} kg",
+    "temperatureValue": "{{value, number}} °C",
+    "humidityValue": "{{value, number}} %",
+    "tagMeasured": "measured",
+    "tagEstimated": "est."
+  },
+  "settings": {
+    "weight": "Weight (kg)",
+    "temperature": "Temperature (°C)",
+    "humidity": "Humidity (%)",
+    "carbsPerGel": "Carbs per gel (g)",
+    "sweatSodium": "Sweat sodium (mg/L)",
+    "sweatSodiumHint": "Most people sit near 900 mg/L. Go much higher only if you are a salty sweater who leaves white marks on a dark race top.",
+    "temperatureNote": "Helsinki in late August is typically 15-22 °C, and this race starts at {{clock}}. Change the temperature when the forecast changes: it moves your sweat rate, and with it every fluid number.",
+    "temperatureNoteNoClock": "Helsinki in late August is typically 15-22 °C. Change the temperature when the forecast changes: it moves your sweat rate, and with it every fluid number.",
+    "usingMeasured": "Using {{rate, number}} L/h, measured in your own sweat test.",
+    "usingEstimated": "Using {{rate, number}} L/h, estimated from your pace, body mass and these conditions.",
+    "measureSweatRate": "Measure my sweat rate",
+    "backToEstimate": "Back to estimate"
+  },
+  "sweatTest": {
+    "title": "Measure your sweat rate",
+    "intro": "Weigh yourself naked immediately before and immediately after a run at race effort, ideally in weather like race day. Write down every millilitre you drink during that run, and how long it took.",
+    "weightBefore": "Weight before (kg)",
+    "weightBeforePlaceholder": "72.4",
+    "weightAfter": "Weight after (kg)",
+    "weightAfterPlaceholder": "71.1",
+    "fluidDrunk": "Fluid drunk (ml)",
+    "fluidDrunkPlaceholder": "500",
+    "urine": "Urine, optional (ml)",
+    "urinePlaceholder": "0",
+    "duration": "Duration (min)",
+    "durationPlaceholder": "90",
+    "resultTitle": "Your sweat rate",
+    "fillIn": "Fill in both weights and the duration to see the number.",
+    "over": "over {{minutes}} min of running",
+    "useValue": "Use this value"
+  },
+  "inRace": {
+    "multipleCarbsNotice": "Above 60 g/h one sugar cannot be absorbed fast enough. Use products that blend glucose and fructose at roughly 2:1, and only run this rate if you have trained your gut for it in long runs.",
+    "noStationsWithRoute": "This route has no drinks stations tagged as waypoints, so the gels below are spaced by time alone. Add the stations to the GPX and they will line up with real cups of water.",
+    "noRoute": "No route is loaded, so the gels below are spaced by time across a half marathon. Load your race GPX on the Route tab to line them up with the real drinks stations.",
+    "guidance": {
+      "noCarbsNeeded": "Under 45 min there is nothing to gain from carbohydrate during the race. Water to thirst is enough.",
+      "mouthRinse": "For 45-75 min a carbohydrate mouth rinse or a few sips of sports drink is all you need; about {{carbsPerHour}} g/h is plenty.",
+      "target": "Target {{carbsPerHour}} g of carbohydrate per hour, about {{total}} g across the race.",
+      "servings_one": "Plan on {{count}} serving of {{grams}} g, taken about {{interval}} min in. Pocket one spare beyond that: gels get dropped, and an extra one weighs nothing.",
+      "servings_other": "Plan on {{count}} servings of {{grams}} g, one about every {{interval}} min. Pocket one spare beyond that: gels get dropped, and an extra one weighs nothing.",
+      "drinkCounts": "Carbohydrate in drink counts towards the total: 500 ml of a 6% sports drink is about 30 g.",
+      "startEarly": "Start early, in the first 20-30 min, rather than waiting until you feel empty. Absorption takes time you will not have later.",
+      "gelsWithWater": "Take gels with a few sips of water rather than with a concentrated drink, so the total carbohydrate concentration stays tolerable.",
+      "multipleTransportable": "Above {{limit}} g/h you need multiple transportable carbohydrates: a glucose:fructose blend of roughly 2:1, because glucose transport alone saturates near that rate.",
+      "gutTraining": "Only go above {{limit}} g/h if you have trained your gut for it. Rehearse the exact products and timing in long runs.",
+      "practise": "Practise the plan in training. Nothing new on race day."
+    }
+  },
+  "schedule": {
+    "title": "Schedule",
+    "startHint": "{{clock}} start",
+    "start": "Start",
+    "finish": "Finish",
+    "carbsFigure": "{{grams}} g carbs",
+    "sodiumFigure": "{{mg}} mg sodium",
+    "emptyTitle": "Nothing to schedule yet",
+    "emptyText": "Load your race GPX on the Route tab and set a target time. Once the route is in, and especially when its drinks stations are tagged as waypoints, every gel and cup gets a kilometre and a clock time.",
+    "gelLabel": "Gel {{index}} of {{total}}",
+    "drinkLabel": "Drink {{index}} of {{total}}",
+    "gelAtStation": "{{station}} — {{grams}} g carbs, take with water",
+    "gelCarried": "Carry your own — {{grams}} g carbs",
+    "drink": "{{station}} — {{ml}} ml",
+    "drinkWithSodium": "{{station}} — {{ml}} ml, {{sodium}} mg sodium"
+  },
+  "hydration": {
+    "sweatLossSub": "about {{litres, number}} L across the whole race",
+    "unmeasuredNote": "A weigh-in before and after one long run in similar weather beats this estimate outright. Open Your details to run the numbers.",
+    "dayBeforeTitle": "The day before",
+    "dayBeforeSub": "spread across the day, aiming for pale-yellow urine",
+    "raceMorningTitle": "Race morning",
+    "duringRaceTitle": "During the race",
+    "shortfall_one": "The {{count}} drinks station on this route adds up to about {{scheduled}} ml, roughly {{shortfall}} ml short of the hourly target. Nobody drinks more than about 250 ml from a cup on the move, so carry a bottle if you want to close that gap.",
+    "shortfall_other": "The {{count}} drinks stations on this route add up to about {{scheduled}} ml, roughly {{shortfall}} ml short of the hourly target. Nobody drinks more than about 250 ml from a cup on the move, so carry a bottle if you want to close that gap.",
+    "step": {
+      "hoursBefore": "{{hours}} h before the start",
+      "minutesBefore": "{{minutes}} min before the start"
+    },
+    "notes": {
+      "preLoadSodium": "5-7 ml/kg with a salty meal or an electrolyte drink; sodium is what makes you keep the fluid instead of passing it.",
+      "dayBeforeSpread": "Spread about {{ml}} ml across the day before as well, and aim for pale-yellow urine rather than clear urine.",
+      "twoHourConditional": "Only take this 3-5 ml/kg top-up if your urine is still dark.",
+      "stopVolumes": "Stop large volumes about 1 h before the start so your bladder can empty.",
+      "sipFinal": "Sip 150-250 ml; do not gulp it.",
+      "topUpNotCatchUp": "This is a top-up, not a chance to catch up on a day of under-drinking."
+    },
+    "warnings": {
+      "shortRace": "Over a race this short there is no fluid deficit worth chasing. Drink to thirst; a couple of mouthfuls is enough, and a full stomach will cost you more than it gains.",
+      "bodyMassLoss": "Projected fluid deficit is about {{pct, number}}% of body mass, above the {{threshold}}% mark where pace and heat tolerance start to suffer. Drink at the top of the range at every aid station, or plan to run slightly slower.",
+      "hyponatraemia": "The planned intake is above your estimated sweat losses. Drinking more than you lose risks hyponatraemia, so never force plain water down; cut back to thirst and keep sodium in the drink.",
+      "heat": "At {{temperature, number}} °C expect to run slower than goal pace. Drink to the top of the range, use cold drinks, and pour water over your head and neck rather than drinking extra.",
+      "sweatRateModelled": "This sweat rate is modelled from your pace, body mass and the forecast, not measured. A weigh-in before and after a long run in similar conditions will give you a much better number.",
+      "drinkToThirst": "Drinking to thirst is a valid strategy in itself: these volumes are a ceiling to plan around, not a quota to hit."
+    }
+  },
+  "carbLoad": {
+    "headline": {
+      "none": "No loading needed for a race this short",
+      "moderate": "Moderate carb load",
+      "full": "Full carb load"
+    },
+    "weightGainNote": "Expect the scales to read {{low, number}}–{{high, number}} kg more on race morning. That is glycogen and the water stored with it, not fat.",
+    "dayTitleWithDate_one": "{{date}} · {{count}} day out",
+    "dayTitleWithDate_other": "{{date}} · {{count}} days out",
+    "dayTitle_one": "{{count}} day out",
+    "dayTitle_other": "{{count}} days out",
+    "carbsPerKg": "{{perKg, number}} g/kg of carbohydrate",
+    "raceMorningTitle": "Race morning, {{hours}} h before",
+    "howToLoad": "How to load",
+    "notes": {
+      "noLoadNeeded": "A race under 90 min does not need carbohydrate loading; a normal high-carb day of {{min}}-{{max}} g/kg covers it.",
+      "firstLoadingDay": "First loading day: lift carbohydrate to the bottom of the {{min}}-{{max}} g/kg range and keep training to a short easy run or rest.",
+      "loadingContinues": "Loading continues towards the top of the {{min}}-{{max}} g/kg range.",
+      "spreadOverMeals": "Spread this over 4-6 meals and snacks; it is more food than three sittings can hold.",
+      "liquidCarbs": "Use liquid carbohydrate (juice, sports drink, maltodextrin) if the solid volume gets uncomfortable.",
+      "lastDayFibre": "Last 24 h: cut fibre hard, keep fat low and finish the last large meal in the early evening.",
+      "expectedScaleGain": "Expect the scale to be up {{low, number}}-{{high, number}} kg tomorrow. That is glycogen with water bound to it, and it is the point.",
+      "startCuttingFibre": "Start bringing fibre down today so the final day is easier on the gut."
+    },
+    "guidance": {
+      "noProtocol": "Race under 90 min: no loading protocol. Eat a normal high-carb day at {{min}}-{{max}} g/kg and skip the extra water weight.",
+      "moderate": "Race of 90 min to 3 h: load at {{min}}-{{max}} g/kg/day for the final {{days}} days.",
+      "full": "Race over 3 h: load at {{min}}-{{max}} g/kg/day for the final 36-48 h.",
+      "cutFibre": "Cut fibre in the last 24-36 h: leave out ruisleipä and other wholegrain bread, legumes, large salads and piles of raw vegetables, even though they are normally the healthy choice.",
+      "keepFatLow": "Keep fat low at these meals. It is filling, it slows gastric emptying and it crowds out carbohydrate.",
+      "protein": "Keep protein moderate at {{minPerKg, number}}-{{maxPerKg, number}} g/kg (about {{minGrams}}-{{maxGrams}} g/day) to protect muscle without displacing carbohydrate.",
+      "taper": "Taper training volume across these days. Loading only works if you are not burning the glycogen you just stored.",
+      "scaleGain": "A scale gain of {{low, number}}-{{high, number}} kg is expected and desired: it is glycogen-bound water, not fat.",
+      "drinkEnough": "Drink enough that urine stays pale yellow. Storing glycogen needs water.",
+      "nothingNew": "Eat only foods you have already eaten before a long run. Loading days are not the time to try something new."
+    },
+    "morning": {
+      "range": "1-4 g/kg of carbohydrate 1-4 h before the start; this plan uses {{gPerKg}} g/kg at {{hours}} h out.",
+      "lowFibre": "Low fibre, low fat, and nothing you have not eaten before a long run.",
+      "topUp": "Top up with another 30-60 g in the last hour if you want to: a sports drink, a banana or a gel.",
+      "sipFluid": "Keep sipping fluid, and finish the larger volumes about 1 h before the start."
+    }
+  },
+  "foodList": {
+    "show_one": "Show example food ({{count}})",
+    "show_other": "Show example foods ({{count}})",
+    "hide": "Hide example foods",
+    "carbGrams": "{{grams}} g"
+  },
+  "foods": {
+    "repeatedPortion": "{{servings}} × {{portion}}",
+    "pasta": {
+      "name": "Pasta, cooked",
+      "portion": "200 g cooked (about 3 dl)"
+    },
+    "whiteRice": {
+      "name": "White rice, cooked",
+      "portion": "200 g cooked (about 2.5 dl)"
+    },
+    "potatoes": {
+      "name": "Boiled potatoes",
+      "portion": "300 g (about 3 medium)"
+    },
+    "ricePudding": {
+      "name": "Riisipuuro (rice pudding)",
+      "portion": "300 g (about 3 dl)"
+    },
+    "bagel": {
+      "name": "Bagel",
+      "portion": "1 plain bagel (90 g)"
+    },
+    "cornflakes": {
+      "name": "Cornflakes",
+      "portion": "50 g dry (about 3 dl)"
+    },
+    "pancakes": {
+      "name": "Pancakes",
+      "portion": "2 pancakes (about 120 g)"
+    },
+    "whiteBread": {
+      "name": "White bread",
+      "portion": "2 slices (60 g)"
+    },
+    "banana": {
+      "name": "Banana",
+      "portion": "1 medium (120 g peeled)"
+    },
+    "orangeJuice": {
+      "name": "Orange juice",
+      "portion": "2.5 dl"
+    },
+    "jam": {
+      "name": "Jam",
+      "portion": "2 tbsp (40 g)"
+    },
+    "riceCakes": {
+      "name": "Rice cakes",
+      "portion": "3 cakes (about 27 g)"
+    },
+    "honey": {
+      "name": "Honey",
+      "portion": "1 tbsp (20 g)"
+    },
+    "raisins": {
+      "name": "Raisins",
+      "portion": "40 g (about 0.5 dl)"
+    },
+    "sportsDrink": {
+      "name": "Sports drink",
+      "portion": "5 dl of a 6% drink"
+    },
+    "maltodextrinDrink": {
+      "name": "Maltodextrin drink",
+      "portion": "5 dl with 60 g maltodextrin powder"
+    }
+  }
+}

@@ -1,9 +1,11 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import Stat from '../ui/Stat.tsx';
 import Stepper from '../ui/Stepper.tsx';
 import { useRace } from '../../state/RaceStore.tsx';
 import { formatPace, formatTotalTime } from '../../utils/pace.ts';
+import { formatDecimal } from '../../utils/locale.ts';
 import { clockAfter } from '../../utils/raceDates.ts';
 import { formatRaceTimeShort, formatSignedDelta } from './paceFormat.ts';
 import {
@@ -24,6 +26,7 @@ import StrategyPicker from './StrategyPicker.tsx';
  * often, and every figure below it is downstream of that one tap.
  */
 export default function PacePlan() {
+  const { t } = useTranslation();
   const {
     setup,
     setTargetTimeSeconds,
@@ -49,19 +52,27 @@ export default function PacePlan() {
       <section className="card">
         <Stepper
           display={formatTotalTime(setup.targetTimeSeconds)}
-          unit="target finish"
+          unit={t('pace.plan.targetFinish')}
           onDecrement={() =>
             setTargetTimeSeconds(setup.targetTimeSeconds - TARGET_STEP_SECONDS)
           }
           onIncrement={() =>
             setTargetTimeSeconds(setup.targetTimeSeconds + TARGET_STEP_SECONDS)
           }
-          decrementLabel={`${TARGET_STEP_SECONDS} seconds faster`}
-          incrementLabel={`${TARGET_STEP_SECONDS} seconds slower`}
+          decrementLabel={t('pace.stepper.targetFaster', {
+            count: TARGET_STEP_SECONDS,
+          })}
+          incrementLabel={t('pace.stepper.targetSlower', {
+            count: TARGET_STEP_SECONDS,
+          })}
         />
 
         {presets.length > 0 && (
-          <div className="chip-row pace-target-presets" role="group" aria-label="Finish time presets">
+          <div
+            className="chip-row pace-target-presets"
+            role="group"
+            aria-label={t('pace.plan.presetsLabel')}
+          >
             {presets.map((seconds) => (
               <button
                 key={seconds}
@@ -80,28 +91,34 @@ export default function PacePlan() {
         )}
 
         <p className="card-note pace-target-note">
-          Each tap moves 15 seconds and rebuilds every split from your strategy.
+          {t('pace.plan.tapNote', { count: TARGET_STEP_SECONDS })}
         </p>
       </section>
 
       <div className="stat-grid">
         <Stat
-          label="Avg pace"
+          label={t('pace.plan.avgPace')}
           value={`${formatPace(avgPaceMinPerKm)}/km`}
           tone="accent"
         />
         <Stat
-          label="Distance"
-          value={`${planningDistanceKm.toFixed(2)} km`}
-          sub={hasRoute ? routeName || 'Your route' : 'Half marathon default'}
+          label={t('pace.plan.distance')}
+          value={`${formatDecimal(planningDistanceKm, 2)} km`}
+          sub={
+            hasRoute
+              ? routeName || t('pace.plan.yourRoute')
+              : t('pace.plan.halfDefault')
+          }
         />
         <Stat
-          label="Finish"
+          label={t('pace.stat.finish')}
           value={formatTotalTime(finishSeconds)}
           sub={
             Math.round(targetDelta) === 0
               ? (finishClock ?? undefined)
-              : `${formatSignedDelta(targetDelta)} vs target`
+              : t('pace.stat.vsTarget', {
+                  delta: formatSignedDelta(targetDelta),
+                })
           }
         />
       </div>

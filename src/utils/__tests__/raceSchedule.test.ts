@@ -574,17 +574,23 @@ describe('buildRaceFuelSchedule', () => {
     ).toBe(true);
   });
 
+  // Labels and details are message ids plus values rather than prose, so the
+  // schedule renders in any language. Asserting on the id is also sturdier: the
+  // wording can be reworded without breaking a behavioural test.
   it('labels gels 1-indexed in distance order', () => {
     expect(schedule.filter((i) => i.kind === 'gel').map((g) => g.label)).toEqual([
-      'Gel 1 of 3',
-      'Gel 2 of 3',
-      'Gel 3 of 3',
+      { id: 'fuel.schedule.gelLabel', values: { index: 1, total: 3 } },
+      { id: 'fuel.schedule.gelLabel', values: { index: 2, total: 3 } },
+      { id: 'fuel.schedule.gelLabel', values: { index: 3, total: 3 } },
     ]);
   });
 
-  it('writes a human-readable gel detail', () => {
+  it('describes a gel taken at a station, with the station and the carbs', () => {
     const gel = schedule.find((i) => i.kind === 'gel');
-    expect(gel?.detail).toBe('Drinking Station 1 - 25 g carbs, take with water');
+    expect(gel?.detail).toEqual({
+      id: 'fuel.schedule.gelAtStation',
+      values: { station: 'Drinking Station 1', grams: 25 },
+    });
   });
 
   it('carries the per-serving carbs on gels only', () => {
@@ -609,9 +615,32 @@ describe('buildRaceFuelSchedule', () => {
 
   it('labels drinks 1-indexed and describes the amounts', () => {
     const drinks = schedule.filter((i) => i.kind === 'drink');
-    expect(drinks[0].label).toBe('Drink 1 of 5');
-    expect(drinks[4].label).toBe('Drink 5 of 5');
-    expect(drinks[0].detail).toBe('Drinking Station 1 - 188 ml, 113 mg sodium');
+    expect(drinks[0].label).toEqual({
+      id: 'fuel.schedule.drinkLabel',
+      values: { index: 1, total: 5 },
+    });
+    expect(drinks[4].label).toEqual({
+      id: 'fuel.schedule.drinkLabel',
+      values: { index: 5, total: 5 },
+    });
+    expect(drinks[0].detail).toEqual({
+      id: 'fuel.schedule.drinkWithSodium',
+      values: { station: 'Drinking Station 1', ml: 188, sodium: 113 },
+    });
+  });
+
+  it('omits the sodium clause entirely when there is no sodium to report', () => {
+    const noSodium = buildRaceFuelSchedule({
+      stations: drinkStations,
+      timeTable: table,
+      totalDistance: 21_000,
+      targets: { ...HALF_TARGETS, sodiumMgPerHour: 0 },
+    });
+    const drink = noSodium.find((i) => i.kind === 'drink');
+    // A trailing ", 0 mg sodium" would be noise, and a language need not put
+    // the addition last, so it is a separate id rather than an optional clause.
+    expect(drink?.detail.id).toBe('fuel.schedule.drink');
+    expect(drink?.detail.values).not.toHaveProperty('sodium');
   });
 
   it('sorts by distance and puts a gel before the drink it goes with', () => {
@@ -673,7 +702,10 @@ describe('buildRaceFuelSchedule', () => {
     expect(gelsOnly.map((g) => g.elapsedSeconds)).toEqual([1575, 3150, 4725]);
     expect(gelsOnly.map((g) => Math.round(g.distance))).toEqual([5250, 10_500, 15_750]);
     expect(gelsOnly.every((g) => g.station === null)).toBe(true);
-    expect(gelsOnly[0].detail).toBe('Carry your own - 25 g carbs');
+    expect(gelsOnly[0].detail).toEqual({
+      id: 'fuel.schedule.gelCarried',
+      values: { grams: 25 },
+    });
   });
 
   it('emits only drink items when no servings are requested', () => {

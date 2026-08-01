@@ -3,6 +3,7 @@ import type { GpxWaypoint } from './gpx.ts';
 import type { TimeTableEntry } from './timing.ts';
 import { nearestPointOnTrack } from './geo.ts';
 import { distanceToTime, timeToDistance, totalTimeFromTable } from './timing.ts';
+import type { FuelMessage } from './fueling.ts';
 
 export type StationKind = 'drink' | 'cheer' | 'startFinish' | 'other';
 
@@ -35,8 +36,14 @@ export interface ScheduledFuelItem {
   distance: number; // meters
   elapsedSeconds: number;
   clockTime: string | null;
-  label: string; // 'Gel 2 of 5'
-  detail: string; // 'Dexal Drinking Station - 25 g carbs, take with water'
+  /**
+   * Message identifiers rather than prose, so the schedule can be rendered in
+   * any language. These strings surface in two places — the Fuel tab's in-race
+   * schedule and the Plan tab's race timeline — and building them in English
+   * here left "Gel 2 of 5" sitting inside an otherwise Finnish screen.
+   */
+  label: FuelMessage;
+  detail: FuelMessage;
   station: RaceStation | null;
   carbGrams: number;
   fluidMl: number;
@@ -390,16 +397,25 @@ export function buildRaceFuelSchedule(input: FuelScheduleInput): ScheduledFuelIt
   const carbGrams = Math.max(0, targets.carbGramsPerServing);
 
   gels.forEach((gel, index) => {
-    const detail = gel.station
-      ? `${gel.station.name} - ${Math.round(carbGrams)} g carbs, take with water`
-      : `Carry your own - ${Math.round(carbGrams)} g carbs`;
+    const detail: FuelMessage = gel.station
+      ? {
+          id: 'fuel.schedule.gelAtStation',
+          values: { station: gel.station.name, grams: Math.round(carbGrams) },
+        }
+      : {
+          id: 'fuel.schedule.gelCarried',
+          values: { grams: Math.round(carbGrams) },
+        };
     items.push({
       id: `gel-${index + 1}-${Math.round(gel.distance)}`,
       kind: 'gel',
       distance: gel.distance,
       elapsedSeconds: gel.elapsedSeconds,
       clockTime: clockTimeAt(startSeconds, gel.elapsedSeconds),
-      label: `Gel ${index + 1} of ${gels.length}`,
+      label: {
+        id: 'fuel.schedule.gelLabel',
+        values: { index: index + 1, total: gels.length },
+      },
       detail,
       station: gel.station,
       carbGrams,
@@ -419,7 +435,6 @@ export function buildRaceFuelSchedule(input: FuelScheduleInput): ScheduledFuelIt
 
     const fluidMl = Math.round(Math.min(MAX_FLUID_PER_STATION_ML, fluidPerHour * gapHours));
     const sodiumMg = Math.round(sodiumPerHour * gapHours);
-    const sodiumNote = sodiumMg > 0 ? `, ${sodiumMg} mg sodium` : '';
 
     items.push({
       id: `drink-${index + 1}-${Math.round(station.distance)}`,
@@ -427,8 +442,22 @@ export function buildRaceFuelSchedule(input: FuelScheduleInput): ScheduledFuelIt
       distance: station.distance,
       elapsedSeconds,
       clockTime: clockTimeAt(startSeconds, elapsedSeconds),
-      label: `Drink ${index + 1} of ${drinkStations.length}`,
-      detail: `${station.name} - ${fluidMl} ml${sodiumNote}`,
+      label: {
+        id: 'fuel.schedule.drinkLabel',
+        values: { index: index + 1, total: drinkStations.length },
+      },
+      // Two ids rather than one with an optional clause: a trailing ", 0 mg
+      // sodium" is noise, and a language may not put the addition last.
+      detail:
+        sodiumMg > 0
+          ? {
+              id: 'fuel.schedule.drinkWithSodium',
+              values: { station: station.name, ml: fluidMl, sodium: sodiumMg },
+            }
+          : {
+              id: 'fuel.schedule.drink',
+              values: { station: station.name, ml: fluidMl },
+            },
       station,
       carbGrams: 0,
       fluidMl,

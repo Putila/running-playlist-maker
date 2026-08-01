@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   MapContainer,
   TileLayer,
@@ -14,6 +15,7 @@ import type { GpxWaypoint } from '../../utils/gpx.ts';
 import { interpolateAlongTrack } from '../../utils/geo.ts';
 import { classifyStation, type RaceStation, type StationKind } from '../../utils/raceSchedule.ts';
 import { colorForIndex } from '../../utils/songColors.ts';
+import { formatDecimal } from '../../utils/locale.ts';
 import { useThemeColors } from '../../hooks/useThemeColors.ts';
 import './RouteMap.css';
 
@@ -188,6 +190,7 @@ export default function RouteMap({
   showTiles = true,
   resizeSignal,
 }: RouteMapProps) {
+  const { t } = useTranslation();
   // Leaflet needs real colour values, not custom properties; see useThemeColors.
   const theme = useThemeColors(['accent', 'bg'] as const);
 
@@ -204,7 +207,7 @@ export default function RouteMap({
   if (trackPoints.length === 0) {
     return (
       <div className="route-map-empty">
-        <p>Upload a GPX file to see the route</p>
+        <p>{t('route.map.empty')}</p>
       </div>
     );
   }
@@ -285,8 +288,9 @@ export default function RouteMap({
               <span className="route-popup-title">{placement.song.name}</span>
               <span className="route-popup-meta">{placement.song.artist}</span>
               <span className="route-popup-meta">
-                {(placement.startDistance / 1000).toFixed(2)} km &ndash;{' '}
-                {(placement.endDistance / 1000).toFixed(2)} km
+                {formatDecimal(placement.startDistance / 1000, 2)} {t('common.km')}{' '}
+                &ndash; {formatDecimal(placement.endDistance / 1000, 2)}{' '}
+                {t('common.km')}
               </span>
             </Popup>
           </Polyline>
@@ -307,7 +311,9 @@ export default function RouteMap({
             icon={isLabelled ? kmMarkerIcon(seg.kmIndex) : kmTickIcon()}
           >
             <Popup>
-              <span className="route-popup-title">Km {seg.kmIndex}</span>
+              <span className="route-popup-title">
+                {t('route.map.kmMarker', { km: seg.kmIndex })}
+              </span>
             </Popup>
           </Marker>
         );
@@ -327,10 +333,12 @@ export default function RouteMap({
             icon={stationMarkerIcon(kind)}
           >
             <Popup>
-              <span className="route-popup-title">{name || 'Waypoint'}</span>
+              <span className="route-popup-title">
+                {name || t('route.stationKind.other')}
+              </span>
               {station && (
                 <span className="route-popup-meta">
-                  {(station.distance / 1000).toFixed(1)} km
+                  {formatDecimal(station.distance / 1000, 1)} {t('common.km')}
                 </span>
               )}
               {description && (

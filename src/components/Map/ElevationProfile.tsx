@@ -1,5 +1,7 @@
 import { useId, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { TrackPoint } from '../../types/index.ts';
+import { formatDecimal, formatInteger } from '../../utils/locale.ts';
 import './ElevationProfile.css';
 
 interface ElevationProfileProps {
@@ -124,13 +126,14 @@ function buildChart(trackPoints: TrackPoint[]): Chart | null {
  * fewest gridlines that still let you read a height off the curve.
  */
 export default function ElevationProfile({ trackPoints }: ElevationProfileProps) {
+  const { t } = useTranslation();
   const gradientId = useId();
   const chart = useMemo(() => buildChart(trackPoints), [trackPoints]);
 
   if (!chart) {
     return (
       <div className="elevation-profile-empty">
-        <p>No elevation data for this route</p>
+        <p>{t('route.elevation.empty')}</p>
       </div>
     );
   }
@@ -143,7 +146,11 @@ export default function ElevationProfile({ trackPoints }: ElevationProfileProps)
         width="100%"
         preserveAspectRatio="xMidYMid meet"
         role="img"
-        aria-label={`Elevation profile: ${chart.minElevation} to ${chart.maxElevation} metres over ${chart.totalKm.toFixed(1)} kilometres`}
+        aria-label={t('route.elevation.chartAria', {
+          min: formatInteger(chart.minElevation),
+          max: formatInteger(chart.maxElevation),
+          km: formatDecimal(chart.totalKm, 1),
+        })}
       >
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
@@ -175,7 +182,7 @@ export default function ElevationProfile({ trackPoints }: ElevationProfileProps)
             textAnchor="end"
             fontSize={LABEL_SIZE}
           >
-            {label.value}
+            {formatInteger(label.value)}
           </text>
         ))}
 
@@ -188,8 +195,8 @@ export default function ElevationProfile({ trackPoints }: ElevationProfileProps)
             textAnchor={anchorFor(label.position)}
             fontSize={LABEL_SIZE}
           >
-            {label.value}
-            {index === chart.distanceLabels.length - 1 ? ' km' : ''}
+            {formatInteger(label.value)}
+            {index === chart.distanceLabels.length - 1 ? ` ${t('common.km')}` : ''}
           </text>
         ))}
 

@@ -1,5 +1,6 @@
 import type { PaceEntry } from '../../types/index.ts';
 import { distanceToTime, type TimeTableEntry } from '../../utils/timing.ts';
+import { formatDecimal } from '../../utils/locale.ts';
 
 /** One kilometer of the plan, ready to render. */
 export interface SplitRow {
@@ -46,9 +47,12 @@ export function buildSplitRows(
     let markerLabel = String(entry.kmIndex + 1);
     if (isPartial) {
       const endKm = endMeters / 1000;
-      markerLabel = endKm.toFixed(1);
-      // A 40 m remainder would round to the previous marker; show more detail.
-      if (markerLabel === `${entry.kmIndex}.0`) markerLabel = endKm.toFixed(2);
+      // The rounding decision is made on the raw number rather than on the
+      // formatted string: in Finnish the formatted value is "21,4", so
+      // comparing it against `${kmIndex}.0` would never match and the extra
+      // digit would never appear.
+      const roundsToPreviousMarker = Math.round(endKm * 10) / 10 === entry.kmIndex;
+      markerLabel = formatDecimal(endKm, roundsToPreviousMarker ? 2 : 1);
     }
 
     const cumulativeSeconds = distanceToTime(endMeters, timeTable);

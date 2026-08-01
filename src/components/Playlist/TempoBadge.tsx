@@ -1,3 +1,5 @@
+import { Trans, useTranslation } from 'react-i18next';
+
 import Icon from '../ui/Icon.tsx';
 import type { SongTempo } from './songTempo.ts';
 
@@ -10,11 +12,15 @@ import type { SongTempo } from './songTempo.ts';
  * mentioned is when a lookup genuinely ran and found nothing.
  */
 export default function TempoBadge({ tempo }: { tempo: SongTempo | undefined }) {
+  const { t } = useTranslation();
+
   if (!tempo) return null;
 
   if (tempo.bpm === null) {
     return tempo.looked ? (
-      <span className="song-badge song-badge-tempo-unknown">no tempo</span>
+      <span className="song-badge song-badge-tempo-unknown">
+        {t('music.tempo.badge.noTempo')}
+      </span>
     ) : null;
   }
 
@@ -26,25 +32,36 @@ export default function TempoBadge({ tempo }: { tempo: SongTempo | undefined }) 
         className="song-badge song-badge-tempo song-badge-tempo-ok"
         title={
           match?.ratio === '2:1'
-            ? 'One beat every two steps'
-            : 'One beat per step'
+            ? t('music.tempo.badge.oneEveryTwoSteps')
+            : t('music.tempo.badge.onePerStep')
         }
       >
         <Icon name="check" size={11} />
-        <span className="num">{tempo.bpm}</span> BPM
+        <span className="num">{tempo.bpm}</span> {t('common.bpm')}
       </span>
     );
   }
 
   const off = Math.abs(Math.round(match.deltaBpm));
-  const direction = match.deltaBpm < 0 ? 'slow' : 'fast';
+  const below = match.deltaBpm < 0;
 
   return (
     <span
       className="song-badge song-badge-tempo song-badge-tempo-off"
-      title={`${off} BPM ${match.deltaBpm < 0 ? 'below' : 'above'} the nearest window for km ${tempo.kmIndex}`}
+      title={t(
+        below
+          ? 'music.tempo.badge.titleBelow'
+          : 'music.tempo.badge.titleAbove',
+        { off, km: tempo.kmIndex },
+      )}
     >
-      <span className="num">{tempo.bpm}</span> BPM · {off} {direction}
+      <Trans
+        i18nKey={
+          below ? 'music.tempo.badge.offSlow' : 'music.tempo.badge.offFast'
+        }
+        values={{ bpm: tempo.bpm, off }}
+        components={{ num: <span className="num" /> }}
+      />
     </span>
   );
 }

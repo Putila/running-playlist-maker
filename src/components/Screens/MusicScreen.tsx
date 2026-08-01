@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 
 import Icon from '../ui/Icon.tsx';
 import Segmented, { type SegmentedOption } from '../ui/Segmented.tsx';
@@ -21,17 +22,16 @@ import './MusicScreen.css';
 
 type MusicView = 'playlist' | 'mix';
 
-const MUSIC_VIEWS: SegmentedOption<MusicView>[] = [
-  { value: 'playlist', label: 'Playlist', icon: 'list' },
-  { value: 'mix', label: 'Mix by BPM', icon: 'activity' },
-];
-
-const SYNC_LABEL: Record<SyncStatus, string> = {
-  idle: 'Save order to Spotify',
-  syncing: 'Saving…',
-  success: 'Saved to Spotify',
-  error: 'Try again',
-};
+/**
+ * Translation keys rather than labels, so the button follows the language. Kept
+ * `as const` so each value stays a literal and `t()` can still type-check it.
+ */
+const SYNC_LABEL_KEY = {
+  idle: 'music.sync.idle',
+  syncing: 'music.sync.syncing',
+  success: 'music.sync.success',
+  error: 'common.tryAgain',
+} as const satisfies Record<SyncStatus, string>;
 
 /**
  * A music/race gap smaller than this is noise, not a finding. Half a minute is
@@ -51,12 +51,10 @@ function CoverageMeter({
   playlistSeconds: number;
   raceSeconds: number;
 }) {
+  const { t } = useTranslation();
+
   if (raceSeconds <= 0) {
-    return (
-      <p className="card-note">
-        Set a target time on the Pace tab to see how far your music stretches.
-      </p>
-    );
+    return <p className="card-note">{t('music.coverage.noTarget')}</p>;
   }
 
   const shortfall = raceSeconds - playlistSeconds;
@@ -68,22 +66,22 @@ function CoverageMeter({
     // Rounded before formatting: formatTotalTime renders a fractional 59.7s as
     // ":60".
     sentence = (
-      <>
-        Covers{' '}
-        <span className="num">
-          {formatTotalTime(Math.round(playlistSeconds))}
-        </span>{' '}
-        of your{' '}
-        <span className="num">{formatTotalTime(Math.round(raceSeconds))}</span>{' '}
-        race — about {formatDurationWords(shortfall)} of silence at the end
-      </>
+      <Trans
+        i18nKey="music.coverage.short"
+        values={{
+          playlist: formatTotalTime(Math.round(playlistSeconds)),
+          race: formatTotalTime(Math.round(raceSeconds)),
+          silence: formatDurationWords(shortfall),
+        }}
+        components={{ num: <span className="num" /> }}
+      />
     );
   } else if (-shortfall > COVERAGE_TOLERANCE_SECONDS) {
-    sentence = (
-      <>Covers your whole race with {formatDurationWords(-shortfall)} to spare</>
-    );
+    sentence = t('music.coverage.spare', {
+      spare: formatDurationWords(-shortfall),
+    });
   } else {
-    sentence = <>Covers your whole race, ending within seconds of the finish</>;
+    sentence = t('music.coverage.exact');
   }
 
   return (
@@ -110,10 +108,12 @@ function CoverageMeter({
 
 /** Spotify's Developer Terms require visible attribution wherever their data shows. */
 function SpotifyAttribution() {
+  const { t } = useTranslation();
+
   return (
     <p className="card-note music-attribution">
       <Icon name="spotify" size={14} className="music-attribution-icon" />
-      Playlists, tracks and cover art provided by Spotify.
+      {t('music.attribution')}
     </p>
   );
 }
@@ -123,6 +123,7 @@ function SpotifyAttribution() {
  * playlist, then work on the running order the race will actually hear.
  */
 export default function MusicScreen() {
+  const { t } = useTranslation();
   const {
     token,
     isAuthenticated,
@@ -151,6 +152,14 @@ export default function MusicScreen() {
 
   const [view, setView] = useState<MusicView>('playlist');
   const bpmAnalysis = useBpmAnalysis(songs);
+
+  const musicViews = useMemo<SegmentedOption<MusicView>[]>(
+    () => [
+      { value: 'playlist', label: t('music.views.playlist'), icon: 'list' },
+      { value: 'mix', label: t('music.views.mix'), icon: 'activity' },
+    ],
+    [t],
+  );
 
   const tempos = useMemo(
     () =>
@@ -181,24 +190,21 @@ export default function MusicScreen() {
       <div className="music-screen">
         <section className="card">
           <div className="card-header">
-            <h2 className="card-title">Run to your own playlist</h2>
+            <h2 className="card-title">{t('music.signIn.title')}</h2>
           </div>
-          <p className="card-note">
-            Connecting your Spotify account lets this tab plan the soundtrack of
-            the race, not just the pacing.
-          </p>
+          <p className="card-note">{t('music.signIn.note')}</p>
           <ul className="music-perks">
             <li className="music-perk">
               <Icon name="music" size={16} className="music-perk-icon" />
-              Import any playlist from your account
+              {t('music.signIn.perkImport')}
             </li>
             <li className="music-perk">
               <Icon name="flag" size={16} className="music-perk-icon" />
-              See which song plays at which kilometre of the route
+              {t('music.signIn.perkPlacement')}
             </li>
             <li className="music-perk">
               <Icon name="sync" size={16} className="music-perk-icon" />
-              Save the reordered playlist back to Spotify
+              {t('music.signIn.perkSave')}
             </li>
           </ul>
           <SpotifyLogin
@@ -208,7 +214,9 @@ export default function MusicScreen() {
             isRestoring={isRestoringAuth}
             block
           />
-          {authError && <p className="error-text music-auth-error">{authError}</p>}
+          {authError && (
+            <p className="error-text music-auth-error">{t(authError)}</p>
+          )}
         </section>
         <SpotifyAttribution />
       </div>
@@ -217,10 +225,10 @@ export default function MusicScreen() {
 
   const viewSwitch = (
     <Segmented
-      options={MUSIC_VIEWS}
+      options={musicViews}
       value={view}
       onChange={setView}
-      ariaLabel="Music view"
+      ariaLabel={t('music.views.ariaLabel')}
     />
   );
 
@@ -257,10 +265,10 @@ export default function MusicScreen() {
       <section className="card">
         <div className="card-header">
           <h2 className="card-title truncate">
-            {playlistName ?? 'Your playlist'}
+            {playlistName ?? t('music.yourPlaylist')}
           </h2>
           <span className="card-hint num">
-            {songs.length} {songs.length === 1 ? 'song' : 'songs'}
+            {t('common.songCount', { count: songs.length })}
           </span>
         </div>
 
@@ -272,8 +280,7 @@ export default function MusicScreen() {
         {!hasRoute && (
           <div className="notice music-notice">
             <Icon name="info" size={16} className="notice-icon" />
-            No route loaded yet, so kilometres come from a standard 21.1 km half
-            marathon. Load your GPX on the Route tab for the real thing.
+            {t('music.noRouteNotice')}
           </div>
         )}
       </section>
@@ -295,21 +302,18 @@ export default function MusicScreen() {
                 syncStatus === 'syncing' ? 'music-sync-icon-spinning' : undefined
               }
             />
-            {SYNC_LABEL[syncStatus]}
+            {t(SYNC_LABEL_KEY[syncStatus])}
           </button>
           <button
             type="button"
             className="btn btn-ghost btn-block"
             onClick={clearPlaylist}
           >
-            Change playlist
+            {t('music.changePlaylist')}
           </button>
         </div>
-        {syncError && <p className="error-text music-error">{syncError}</p>}
-        <p className="card-note music-actions-note">
-          Saving replaces this playlist's order on Spotify. The same songs stay
-          in it — only the order changes.
-        </p>
+        {syncError && <p className="error-text music-error">{t(syncError)}</p>}
+        <p className="card-note music-actions-note">{t('music.syncNote')}</p>
       </section>
 
       <TempoCard

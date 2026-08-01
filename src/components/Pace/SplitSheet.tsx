@@ -1,8 +1,11 @@
+import { useTranslation } from 'react-i18next';
+
 import Sheet from '../ui/Sheet.tsx';
 import Stat from '../ui/Stat.tsx';
 import Stepper from '../ui/Stepper.tsx';
 import { useRace } from '../../state/RaceStore.tsx';
 import { formatPace, formatTotalTime } from '../../utils/pace.ts';
+import { formatDecimal, formatInteger } from '../../utils/locale.ts';
 import { formatElapsedClock, formatSignedDelta } from './paceFormat.ts';
 import type { SplitRow } from './splitRows.ts';
 
@@ -28,14 +31,17 @@ interface SplitSheetProps {
  * has no way to see what a local tweak costs globally.
  */
 export default function SplitSheet({ row, onClose }: SplitSheetProps) {
+  const { t } = useTranslation();
   const { setPaceForKm, regeneratePaces, finishSeconds, setup } = useRace();
 
   const title =
     row === null
-      ? 'Kilometer'
+      ? t('pace.split.titleFallback')
       : row.isPartial
-        ? `Final ${Math.round(row.segmentKm * 1000)} m`
-        : `Kilometer ${row.markerLabel}`;
+        ? t('pace.split.titleFinal', {
+            meters: formatInteger(row.segmentKm * 1000),
+          })
+        : t('pace.split.title', { marker: row.markerLabel });
 
   const nudge = (deltaSeconds: number) => {
     if (row === null) return;
@@ -52,48 +58,50 @@ export default function SplitSheet({ row, onClose }: SplitSheetProps) {
         <>
           <Stepper
             display={formatPace(row.paceMinPerKm)}
-            unit="pace per km"
+            unit={t('pace.split.paceUnit')}
             onDecrement={() => nudge(-PACE_STEP_SECONDS)}
             onIncrement={() => nudge(PACE_STEP_SECONDS)}
-            decrementLabel={`${PACE_STEP_SECONDS} seconds per km faster`}
-            incrementLabel={`${PACE_STEP_SECONDS} seconds per km slower`}
+            decrementLabel={t('pace.stepper.paceFaster', {
+              count: PACE_STEP_SECONDS,
+            })}
+            incrementLabel={t('pace.stepper.paceSlower', {
+              count: PACE_STEP_SECONDS,
+            })}
           />
 
           <div className="stat-grid">
             <Stat
-              label="Finish"
+              label={t('pace.stat.finish')}
               value={formatTotalTime(finishSeconds)}
               sub={
                 Math.round(targetDelta) === 0
-                  ? 'on target'
-                  : `${formatSignedDelta(targetDelta)} vs target`
+                  ? t('pace.stat.onTarget')
+                  : t('pace.stat.vsTarget', {
+                      delta: formatSignedDelta(targetDelta),
+                    })
               }
               tone="accent"
             />
             <Stat
-              label="This km"
+              label={t('pace.split.thisKm')}
               value={formatElapsedClock(row.segmentSeconds)}
-              sub={row.isPartial ? `${row.segmentKm.toFixed(3)} km` : '1.000 km'}
+              sub={`${formatDecimal(row.isPartial ? row.segmentKm : 1, 3)} km`}
             />
             <Stat
-              label="Elapsed at"
+              label={t('pace.split.elapsedAt')}
               value={formatElapsedClock(row.cumulativeSeconds)}
               sub={`${row.markerLabel} km`}
             />
           </div>
 
-          <p className="card-note">
-            Slowing one kilometer moves the finish time rather than stealing the
-            seconds back somewhere else. Reset rebuilds every split from your
-            chosen strategy.
-          </p>
+          <p className="card-note">{t('pace.split.note')}</p>
 
           <button
             type="button"
             className="btn btn-ghost btn-block"
             onClick={regeneratePaces}
           >
-            Reset to strategy
+            {t('pace.split.reset')}
           </button>
         </>
       )}

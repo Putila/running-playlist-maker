@@ -6,6 +6,8 @@ import {
   type ChangeEvent,
   type DragEvent,
 } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 
 import ElevationProfile from '../Map/ElevationProfile.tsx';
 import LinearRouteView from '../Map/LinearRouteView.tsx';
@@ -17,6 +19,7 @@ import Segmented, { type SegmentedOption } from '../ui/Segmented.tsx';
 import Stat from '../ui/Stat.tsx';
 
 import { useRace } from '../../state/RaceStore.tsx';
+import { formatDecimal, formatInteger } from '../../utils/locale.ts';
 import { formatPace, formatTotalTime } from '../../utils/pace.ts';
 import {
   daysUntil,
@@ -33,28 +36,28 @@ import './RouteScreen.css';
 const EXAMPLE_ROUTE_URL = '/examplemaps/helsinkihalf2026.gpx';
 const EXAMPLE_ROUTE_NAME = 'Helsinki Half Marathon 2026';
 
-const VIEW_OPTIONS: SegmentedOption<MapViewMode>[] = [
-  { value: 'map', label: 'Map', icon: 'map' },
-  { value: 'routeOnly', label: 'Route', icon: 'activity' },
-  { value: 'linear', label: 'Linear', icon: 'list' },
-];
+const KIND_LABEL_KEY = {
+  drink: 'route.stationKind.drink',
+  cheer: 'route.stationKind.cheer',
+  startFinish: 'route.stationKind.startFinish',
+  other: 'route.stationKind.other',
+} as const satisfies Record<StationKind, string>;
 
-const KIND_LABEL: Record<StationKind, string> = {
-  drink: 'Drink station',
-  cheer: 'Cheering point',
-  startFinish: 'Start / finish',
-  other: 'Waypoint',
-};
-
-/** 'Helsinki Half Marathon' plus this reads as one sentence. */
-function describeCountdown(raceDateIso: string): string {
+/**
+ * 'Helsinki Half Marathon' plus this reads as one sentence.
+ *
+ * The forward-looking phrasings come from the shared namespace: the top bar
+ * subtitle already says exactly the same thing, and two copies of "Race day"
+ * would drift apart in translation.
+ */
+function describeCountdown(t: TFunction, raceDateIso: string): string {
   const days = daysUntil(raceDateIso);
-  if (days === null) return 'Race date not set';
-  if (days > 1) return `${days} days to go`;
-  if (days === 1) return 'Tomorrow';
-  if (days === 0) return 'Race day';
-  if (days === -1) return 'Yesterday';
-  return `${Math.abs(days)} days ago`;
+  if (days === null) return t('route.countdown.notSet');
+  if (days > 1) return t('setup.daysToGo', { count: days });
+  if (days === 1) return t('shell.subtitle.tomorrow');
+  if (days === 0) return t('shell.subtitle.raceDay');
+  if (days === -1) return t('route.countdown.yesterday');
+  return t('route.countdown.daysAgo', { count: Math.abs(days) });
 }
 
 /** Station splits are minutes for a half, but a slow marathon needs hours. */
@@ -80,6 +83,7 @@ function SavedRouteRow({
   onLoad: (route: RouteData) => void;
   onDelete: (id: string) => Promise<void>;
 }) {
+  const { t } = useTranslation();
   const [armed, setArmed] = useState(false);
 
   const remove = () => {
@@ -94,7 +98,9 @@ function SavedRouteRow({
       <button type="button" className="route-row-main" onClick={() => onLoad(route)}>
         <span className="route-row-name truncate">{route.name}</span>
         <span className="route-row-meta num">
-          {route.distanceKm > 0 ? `${route.distanceKm.toFixed(2)} km` : 'Distance pending'}
+          {route.distanceKm > 0
+            ? `${formatDecimal(route.distanceKm, 2)} ${t('common.km')}`
+            : t('route.setup.distancePending')}
           {' · '}
           {formatShortDate(route.createdAt.slice(0, 10))}
         </span>
@@ -103,13 +109,13 @@ function SavedRouteRow({
       {armed ? (
         <>
           <button type="button" className="btn btn-sm btn-danger" onClick={remove}>
-            Delete
+            {t('common.delete')}
           </button>
           <button
             type="button"
             className="btn-icon"
             onClick={() => setArmed(false)}
-            aria-label={`Keep ${route.name}`}
+            aria-label={t('route.setup.keepAria', { name: route.name })}
           >
             <Icon name="close" size={18} />
           </button>
@@ -119,7 +125,7 @@ function SavedRouteRow({
           type="button"
           className="btn-icon"
           onClick={() => setArmed(true)}
-          aria-label={`Delete ${route.name}`}
+          aria-label={t('route.setup.deleteAria', { name: route.name })}
         >
           <Icon name="trash" size={18} />
         </button>
@@ -134,6 +140,7 @@ function SavedRouteRow({
  * planning the runner's own race.
  */
 function RouteSetup() {
+  const { t } = useTranslation();
   const {
     setup,
     savedRoutes,
@@ -153,10 +160,10 @@ function RouteSetup() {
     (file: File) => {
       setLoadError(null);
       loadGpxFile(file).catch(() => {
-        setLoadError('That file could not be read. Try another .gpx file.');
+        setLoadError(t('route.setup.unreadableFile'));
       });
     },
-    [loadGpxFile],
+    [loadGpxFile, t],
   );
 
   const onFileChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -182,7 +189,7 @@ function RouteSetup() {
     const file = event.dataTransfer.files?.[0];
     if (!file) return;
     if (!isGpxFile(file)) {
-      setLoadError('Routes have to be .gpx files.');
+      setLoadError(t('route.setup.notGpx'));
       return;
     }
     readFile(file);
@@ -197,29 +204,26 @@ function RouteSetup() {
       const content = await response.text();
       loadGpxContent(content, EXAMPLE_ROUTE_NAME);
     } catch {
-      setLoadError(
-        'The Helsinki Half route could not be loaded. Check your connection and try again.',
-      );
+      setLoadError(t('route.setup.exampleFailed'));
     } finally {
       setExampleLoading(false);
     }
-  }, [loadGpxContent]);
+  }, [loadGpxContent, t]);
 
   const message = gpxError ?? loadError;
 
   return (
     <>
       <section className="card route-hero">
-        <p className="route-hero-eyebrow">Your race</p>
-        <h2 className="route-hero-title">{setup.raceName || 'Your next race'}</h2>
+        <p className="route-hero-eyebrow">{t('route.setup.eyebrow')}</p>
+        <h2 className="route-hero-title">
+          {setup.raceName || t('route.setup.untitledRace')}
+        </h2>
         <p className="route-hero-countdown num">
-          {describeCountdown(setup.raceDateIso)} ·{' '}
+          {describeCountdown(t, setup.raceDateIso)} ·{' '}
           {formatWeekdayShortDate(setup.raceDateIso)}
         </p>
-        <p className="card-note">
-          Start with the course. Once the route is in, pace, music and fuel all line
-          up against it kilometre by kilometre.
-        </p>
+        <p className="card-note">{t('route.setup.intro')}</p>
       </section>
 
       <label
@@ -235,10 +239,8 @@ function RouteSetup() {
           onChange={onFileChange}
         />
         <Icon name="upload" size={30} className="route-drop-icon" />
-        <span className="route-drop-title">Upload a GPX route</span>
-        <span className="route-drop-text">
-          Tap to pick a file from this phone, or drag one in on a computer
-        </span>
+        <span className="route-drop-title">{t('route.setup.dropTitle')}</span>
+        <span className="route-drop-text">{t('route.setup.dropHint')}</span>
       </label>
 
       <button
@@ -248,10 +250,12 @@ function RouteSetup() {
         disabled={exampleLoading || gpxLoading}
       >
         <Icon name="flag" size={18} />
-        {exampleLoading ? 'Loading route…' : 'Use the Helsinki Half 2026 route'}
+        {exampleLoading
+          ? t('route.setup.exampleLoading')
+          : t('route.setup.example')}
       </button>
 
-      {gpxLoading && <p className="spinner-text">Reading the route…</p>}
+      {gpxLoading && <p className="spinner-text">{t('route.setup.reading')}</p>}
 
       {message && (
         <div className="notice notice-danger">
@@ -261,18 +265,17 @@ function RouteSetup() {
       )}
 
       <div className="section-label">
-        <span>Your routes</span>
-        {savedRoutes.length > 0 && <span className="num">{savedRoutes.length}</span>}
+        <span>{t('route.setup.savedTitle')}</span>
+        {savedRoutes.length > 0 && (
+          <span className="num">{formatInteger(savedRoutes.length)}</span>
+        )}
       </div>
 
       {savedRoutes.length === 0 ? (
         <div className="card empty-state">
           <Icon name="map" size={30} className="empty-state-icon" />
-          <p className="empty-state-title">No routes saved yet</p>
-          <p className="empty-state-text">
-            Every route you load is kept on this device, so you can pick the course
-            back up on your next run through the plan.
-          </p>
+          <p className="empty-state-title">{t('route.setup.emptyTitle')}</p>
+          <p className="empty-state-text">{t('route.setup.emptyText')}</p>
         </div>
       ) : (
         <ul className="card card-flush route-list">
@@ -295,6 +298,7 @@ function RouteSetup() {
  * how far, how hilly, where the drinks are and when the finish arrives.
  */
 function RouteOverview() {
+  const { t } = useTranslation();
   const {
     routeName,
     trackPoints,
@@ -315,6 +319,15 @@ function RouteOverview() {
   const [tileLayer, setTileLayer] = useState<string>(TILE_LAYERS[0].url);
   const [fullscreen, setFullscreen] = useState(false);
   const [layerSheetOpen, setLayerSheetOpen] = useState(false);
+
+  const viewOptions = useMemo<SegmentedOption<MapViewMode>[]>(
+    () => [
+      { value: 'map', label: t('route.view.map'), icon: 'map' },
+      { value: 'routeOnly', label: t('route.view.routeOnly'), icon: 'activity' },
+      { value: 'linear', label: t('route.view.linear'), icon: 'list' },
+    ],
+    [t],
+  );
 
   const elevation = useMemo(
     () =>
@@ -349,15 +362,17 @@ function RouteOverview() {
   return (
     <>
       <div className="section-label">
-        <span className="truncate">{routeName || 'Route'}</span>
-        <span className="num">{totalDistanceKm.toFixed(2)} km</span>
+        <span className="truncate">{routeName || t('route.overview.untitled')}</span>
+        <span className="num">
+          {formatDecimal(totalDistanceKm, 2)} {t('common.km')}
+        </span>
       </div>
 
       <Segmented
-        options={VIEW_OPTIONS}
+        options={viewOptions}
         value={view}
         onChange={setView}
-        ariaLabel="Route view"
+        ariaLabel={t('route.view.label')}
       />
 
       <div className={`map-panel ${fullscreen ? 'map-panel-full' : ''}`}>
@@ -389,14 +404,14 @@ function RouteOverview() {
               onClick={() => setFullscreen(false)}
             >
               <Icon name="close" size={16} />
-              Close
+              {t('common.close')}
             </button>
           ) : (
             <button
               type="button"
               className="map-fab"
               onClick={() => setFullscreen(true)}
-              aria-label="Expand map to full screen"
+              aria-label={t('route.overview.fullscreenAria')}
             >
               <Icon name="plus" size={18} />
             </button>
@@ -420,36 +435,43 @@ function RouteOverview() {
         ) : (
           <p className="card-note route-song-hint">
             <Icon name="music" size={16} className="route-song-hint-icon" />
-            Import a playlist on the Music tab to colour the route by song.
+            {t('route.overview.songHint', { tab: t('nav.music') })}
           </p>
         ))}
 
       <div className="stat-grid route-stats">
-        <Stat label="Distance" value={`${totalDistanceKm.toFixed(2)} km`} />
         <Stat
-          label="Elevation"
-          value={`↑ ${Math.round(elevation.gain)} m`}
-          sub={`↓ ${Math.round(elevation.loss)} m`}
+          label={t('route.overview.distance')}
+          value={`${formatDecimal(totalDistanceKm, 2)} ${t('common.km')}`}
         />
         <Stat
-          label="Aid stations"
-          value={`${drinkCount}`}
-          sub={gelCount > 0 ? `${gelCount} with gel` : undefined}
+          label={t('route.overview.elevation')}
+          value={`↑ ${formatInteger(elevation.gain)} m`}
+          sub={`↓ ${formatInteger(elevation.loss)} m`}
+        />
+        <Stat
+          label={t('route.overview.aidStations')}
+          value={formatInteger(drinkCount)}
+          sub={
+            gelCount > 0
+              ? t('route.overview.withGel', { count: gelCount })
+              : undefined
+          }
           tone="water"
         />
         <Stat
-          label="Finish"
+          label={t('route.overview.finish')}
           value={formatTotalTime(finishSeconds)}
-          sub={`${formatPace(avgPaceMinPerKm)} /km`}
+          sub={`${formatPace(avgPaceMinPerKm)} ${t('common.perKm')}`}
           tone="accent"
         />
       </div>
 
       <section className="card">
         <div className="card-header">
-          <h2 className="card-title">Elevation</h2>
+          <h2 className="card-title">{t('route.overview.elevationTitle')}</h2>
           <span className="card-hint num">
-            ↑ {Math.round(elevation.gain)} m · ↓ {Math.round(elevation.loss)} m
+            ↑ {formatInteger(elevation.gain)} m · ↓ {formatInteger(elevation.loss)} m
           </span>
         </div>
         <ElevationProfile trackPoints={trackPoints} />
@@ -458,8 +480,10 @@ function RouteOverview() {
       {stations.length > 0 && (
         <section className="card card-flush">
           <div className="card-header route-card-head">
-            <h2 className="card-title">Aid stations</h2>
-            <span className="card-hint num">{drinkCount} with drinks</span>
+            <h2 className="card-title">{t('route.overview.stationsTitle')}</h2>
+            <span className="card-hint num">
+              {t('route.overview.withDrinks', { count: drinkCount })}
+            </span>
           </div>
           <ul className="route-stations">
             {stationTimings.map(({ station, elapsedSeconds, clockTime }) => (
@@ -472,20 +496,24 @@ function RouteOverview() {
                   title={
                     station.distanceFromLabel
                       ? undefined
-                      : 'Matched to the nearest point on the route'
+                      : t('route.overview.approxTitle')
                   }
                 >
                   {station.distanceFromLabel ? '' : '≈ '}
-                  {(station.distance / 1000).toFixed(1)} km
+                  {formatDecimal(station.distance / 1000, 1)} {t('common.km')}
                 </span>
 
                 <span className="route-station-main">
                   <span className="route-station-name truncate">
-                    {station.name || KIND_LABEL[station.kind]}
+                    {station.name || t(KIND_LABEL_KEY[station.kind])}
                   </span>
                   <span className="route-station-tags">
-                    <span className="truncate">{KIND_LABEL[station.kind]}</span>
-                    {station.hasGel && <span className="route-station-gel">Gel</span>}
+                    <span className="truncate">{t(KIND_LABEL_KEY[station.kind])}</span>
+                    {station.hasGel && (
+                      <span className="route-station-gel">
+                        {t('route.overview.gel')}
+                      </span>
+                    )}
                   </span>
                 </span>
 
@@ -505,7 +533,7 @@ function RouteOverview() {
 
       <button type="button" className="btn btn-ghost btn-block" onClick={clearRoute}>
         <Icon name="upload" size={18} />
-        Change route
+        {t('route.overview.changeRoute')}
       </button>
     </>
   );

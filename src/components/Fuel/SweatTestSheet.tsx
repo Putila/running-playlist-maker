@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import Sheet from '../ui/Sheet.tsx';
 import { useRace } from '../../state/RaceStore.tsx';
@@ -72,6 +73,7 @@ function TestField({
  * screen is otherwise modelled from pace and weather rather than measured.
  */
 export default function SweatTestSheet({ open, onClose }: SweatTestSheetProps) {
+  const { t } = useTranslation();
   const { updateFuel } = useRace();
   const [weightBefore, setWeightBefore] = useState('');
   const [weightAfter, setWeightAfter] = useState('');
@@ -105,32 +107,28 @@ export default function SweatTestSheet({ open, onClose }: SweatTestSheetProps) {
   const usable = result !== null && result > 0;
 
   return (
-    <Sheet open={open} title="Measure your sweat rate" onClose={onClose}>
-      <p className="card-note">
-        Weigh yourself naked immediately before and immediately after a run at
-        race effort, ideally in weather like race day. Write down every millilitre
-        you drink during that run, and how long it took.
-      </p>
+    <Sheet open={open} title={t('fuel.sweatTest.title')} onClose={onClose}>
+      <p className="card-note">{t('fuel.sweatTest.intro')}</p>
 
       <div className="field-row">
         <TestField
           id="sweat-before"
-          label="Weight before (kg)"
+          label={t('fuel.sweatTest.weightBefore')}
           value={weightBefore}
           min={35}
           max={160}
           step={0.1}
-          placeholder="72.4"
+          placeholder={t('fuel.sweatTest.weightBeforePlaceholder')}
           onChange={setWeightBefore}
         />
         <TestField
           id="sweat-after"
-          label="Weight after (kg)"
+          label={t('fuel.sweatTest.weightAfter')}
           value={weightAfter}
           min={35}
           max={160}
           step={0.1}
-          placeholder="71.1"
+          placeholder={t('fuel.sweatTest.weightAfterPlaceholder')}
           onChange={setWeightAfter}
         />
       </div>
@@ -138,50 +136,50 @@ export default function SweatTestSheet({ open, onClose }: SweatTestSheetProps) {
       <div className="field-row">
         <TestField
           id="sweat-drunk"
-          label="Fluid drunk (ml)"
+          label={t('fuel.sweatTest.fluidDrunk')}
           value={fluidDrunk}
           min={0}
           max={5000}
           step={50}
-          placeholder="500"
+          placeholder={t('fuel.sweatTest.fluidDrunkPlaceholder')}
           onChange={setFluidDrunk}
         />
         <TestField
           id="sweat-urine"
-          label="Urine, optional (ml)"
+          label={t('fuel.sweatTest.urine')}
           value={urine}
           min={0}
           max={2000}
           step={50}
-          placeholder="0"
+          placeholder={t('fuel.sweatTest.urinePlaceholder')}
           onChange={setUrine}
         />
       </div>
 
       <TestField
         id="sweat-duration"
-        label="Duration (min)"
+        label={t('fuel.sweatTest.duration')}
         value={duration}
         min={10}
         max={360}
         step={5}
-        placeholder="90"
+        placeholder={t('fuel.sweatTest.durationPlaceholder')}
         onChange={setDuration}
       />
 
       <div className="card fuel-stack">
         <div className="card-header">
-          <h3 className="card-title">Your sweat rate</h3>
+          <h3 className="card-title">{t('fuel.sweatTest.resultTitle')}</h3>
         </div>
         {result === null ? (
-          <p className="card-note">
-            Fill in both weights and the duration to see the number.
-          </p>
+          <p className="card-note">{t('fuel.sweatTest.fillIn')}</p>
         ) : (
           <p className="fuel-big">
-            <span className="fuel-big-value fuel-big-water num">{result} L/h</span>
+            <span className="fuel-big-value fuel-big-water num">
+              {t('fuel.sweatRateValue', { rate: result })}
+            </span>
             <span className="fuel-big-sub num">
-              over {durationMinutes} min of running
+              {t('fuel.sweatTest.over', { minutes: durationMinutes })}
             </span>
           </p>
         )}
@@ -195,7 +193,7 @@ export default function SweatTestSheet({ open, onClose }: SweatTestSheetProps) {
             onClose();
           }}
         >
-          Use this value
+          {t('fuel.sweatTest.useValue')}
         </button>
         <button
           type="button"
@@ -205,7 +203,7 @@ export default function SweatTestSheet({ open, onClose }: SweatTestSheetProps) {
             onClose();
           }}
         >
-          Back to estimate
+          {t('fuel.settings.backToEstimate')}
         </button>
       </div>
     </Sheet>

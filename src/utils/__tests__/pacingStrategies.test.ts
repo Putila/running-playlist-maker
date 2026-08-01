@@ -4,6 +4,8 @@ import {
   getStrategyById,
 } from '../pacingStrategies.ts';
 import { calculateSegmentTime } from '../pace.ts';
+import enPace from '../../i18n/locales/en/pace.json';
+import fiPace from '../../i18n/locales/fi/pace.json';
 
 /**
  * Helper: calculate total time from paces and totalKm.
@@ -21,6 +23,57 @@ function totalTimeFromPaces(
   return total;
 }
 
+/**
+ * Resolve a dotted key inside a locale file. The key fields carry the full
+ * 'pace.' prefix that t() needs, which the namespace file itself does not have.
+ */
+function lookup(bundle: unknown, key: string): unknown {
+  return key
+    .replace(/^pace\./, '')
+    .split('.')
+    .reduce<unknown>(
+      (node, part) =>
+        typeof node === 'object' && node !== null
+          ? (node as Record<string, unknown>)[part]
+          : undefined,
+      bundle,
+    );
+}
+
+// ---------------------------------------------------------------------------
+// Identity: ids are persisted, and the display text is translated
+// ---------------------------------------------------------------------------
+
+describe('Strategy identity', () => {
+  it('keeps the ids that localStorage and the e2e tests depend on', () => {
+    expect(pacingStrategies.map((s) => s.id)).toEqual([
+      'even',
+      'negative',
+      'progressive',
+      'conservative',
+      'elevation',
+    ]);
+  });
+
+  it('names each strategy by translation key, derived from its id', () => {
+    for (const strategy of pacingStrategies) {
+      expect(strategy.nameKey).toBe(`pace.strategies.${strategy.id}.name`);
+      expect(strategy.descriptionKey).toBe(
+        `pace.strategies.${strategy.id}.description`,
+      );
+    }
+  });
+
+  it('resolves every key in both locales', () => {
+    for (const strategy of pacingStrategies) {
+      for (const key of [strategy.nameKey, strategy.descriptionKey]) {
+        expect(typeof lookup(enPace, key), `en ${key}`).toBe('string');
+        expect(typeof lookup(fiPace, key), `fi ${key}`).toBe('string');
+      }
+    }
+  });
+});
+
 // ---------------------------------------------------------------------------
 // General tests for all strategies
 // ---------------------------------------------------------------------------
@@ -33,7 +86,7 @@ describe('All pacing strategies', () => {
   for (const strategy of pacingStrategies) {
     if (strategy.requiresElevation) continue; // tested separately
 
-    describe(strategy.name, () => {
+    describe(strategy.id, () => {
       it(`generates correct number of PaceEntry items for ${totalKm}km`, () => {
         const paces = strategy.generate(totalKm, targetPace);
         expect(paces).toHaveLength(expectedCount);

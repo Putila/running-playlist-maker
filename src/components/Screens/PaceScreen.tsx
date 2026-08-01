@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import Segmented, { type SegmentedOption } from '../ui/Segmented.tsx';
 import PaceCompare from '../Pace/PaceCompare.tsx';
@@ -6,11 +7,6 @@ import PacePlan from '../Pace/PacePlan.tsx';
 import './PaceScreen.css';
 
 type PaceView = 'plan' | 'compare';
-
-const VIEWS: SegmentedOption<PaceView>[] = [
-  { value: 'plan', label: 'Plan', icon: 'stopwatch' },
-  { value: 'compare', label: 'Compare', icon: 'activity' },
-];
 
 /**
  * The Pace tab.
@@ -21,15 +17,24 @@ const VIEWS: SegmentedOption<PaceView>[] = [
  * single kilometer.
  */
 export default function PaceScreen() {
+  const { t } = useTranslation();
   const [view, setView] = useState<PaceView>('plan');
+
+  const views: SegmentedOption<PaceView>[] = useMemo(
+    () => [
+      { value: 'plan', label: t('pace.view.plan'), icon: 'stopwatch' },
+      { value: 'compare', label: t('pace.view.compare'), icon: 'activity' },
+    ],
+    [t],
+  );
 
   return (
     <div className="pace-screen">
       <Segmented
-        options={VIEWS}
+        options={views}
         value={view}
         onChange={setView}
-        ariaLabel="Pace view"
+        ariaLabel={t('pace.view.ariaLabel')}
       />
       {view === 'plan' ? <PacePlan /> : <PaceCompare />}
     </div>

@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { useRace } from '../../state/RaceStore.tsx';
 import { formatPace } from '../../utils/pace.ts';
+import { formatInteger } from '../../utils/locale.ts';
 import { formatElapsedClock } from './paceFormat.ts';
 import { buildSplitRows, type SplitRow } from './splitRows.ts';
 import SplitSheet from './SplitSheet.tsx';
@@ -28,6 +30,7 @@ const FAST_TOLERANCE_MIN_PER_KM = 0.5 / 60;
  * no table cell to click into.
  */
 export default function SplitsList() {
+  const { t } = useTranslation();
   const {
     paces,
     planningDistanceKm,
@@ -62,10 +65,8 @@ export default function SplitsList() {
     return (
       <section className="card">
         <div className="empty-state">
-          <p className="empty-state-title">No splits yet</p>
-          <p className="empty-state-text">
-            Set a target finish time to build a kilometer-by-kilometer plan.
-          </p>
+          <p className="empty-state-title">{t('pace.splits.emptyTitle')}</p>
+          <p className="empty-state-text">{t('pace.splits.emptyText')}</p>
         </div>
       </section>
     );
@@ -74,15 +75,15 @@ export default function SplitsList() {
   return (
     <section className="card card-flush">
       <div className="pace-splits-head">
-        <h2 className="card-title">Splits</h2>
-        <span className="card-hint">Tap a km to adjust</span>
+        <h2 className="card-title">{t('pace.splits.title')}</h2>
+        <span className="card-hint">{t('pace.splits.hint')}</span>
       </div>
 
       <div className="pace-splits-columns" aria-hidden="true">
-        <span>km</span>
+        <span>{t('pace.splits.columnKm')}</span>
         <span />
-        <span>pace</span>
-        <span>elapsed</span>
+        <span>{t('pace.splits.columnPace')}</span>
+        <span>{t('pace.splits.columnElapsed')}</span>
       </div>
 
       <ul className="pace-splits">
@@ -102,15 +103,16 @@ export default function SplitsList() {
                 type="button"
                 className="pace-split"
                 onClick={() => setEditingKmIndex(row.kmIndex)}
-                aria-label={`Kilometer ${row.markerLabel}, ${formatPace(
-                  row.paceMinPerKm,
-                )} per km. Adjust.`}
+                aria-label={t('pace.splits.rowLabel', {
+                  marker: row.markerLabel,
+                  pace: formatPace(row.paceMinPerKm),
+                })}
               >
                 <span className="pace-split-km num">
                   {row.markerLabel}
                   {row.isPartial && (
                     <span className="pace-split-partial num">
-                      {Math.round(row.segmentKm * 1000)} m
+                      {formatInteger(row.segmentKm * 1000)} m
                     </span>
                   )}
                 </span>
@@ -124,7 +126,8 @@ export default function SplitsList() {
                   {formatPace(row.paceMinPerKm)}
                   {showStepsPerMinute && (
                     <span className="pace-split-spm">
-                      {cadenceTargetForPace(row.paceMinPerKm).stepsPerMinute} spm
+                      {cadenceTargetForPace(row.paceMinPerKm).stepsPerMinute}{' '}
+                      {t('common.spm')}
                     </span>
                   )}
                 </span>

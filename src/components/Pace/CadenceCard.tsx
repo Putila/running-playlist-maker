@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import Icon from '../ui/Icon.tsx';
 import { useRace } from '../../state/RaceStore.tsx';
@@ -13,6 +14,7 @@ import CadenceSettingsSheet from './CadenceSettingsSheet.tsx';
  * attached. The BPM windows are what phase 2 will check a playlist against.
  */
 export default function CadenceCard() {
+  const { t } = useTranslation();
   const { cadenceTarget, avgPaceMinPerKm, cadence } = useRace();
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -23,37 +25,41 @@ export default function CadenceCard() {
   return (
     <section className="card cadence-card">
       <div className="card-header">
-        <h2 className="card-title">Cadence &amp; music tempo</h2>
+        <h2 className="card-title">{t('pace.cadence.title')}</h2>
         <button
           type="button"
           className="btn btn-ghost btn-sm"
           onClick={() => setSettingsOpen(true)}
         >
-          Adjust
+          {t('common.adjust')}
         </button>
       </div>
 
       <div className="cadence-headline">
         <span className="cadence-value num">{cadenceTarget.stepsPerMinute}</span>
         <span className="cadence-unit">
-          steps per minute
+          {t('pace.cadence.stepsPerMinute')}
           <span className="cadence-unit-sub num">
-            at {formatPace(avgPaceMinPerKm)}/km
+            {t('pace.cadence.atPace', { pace: formatPace(avgPaceMinPerKm) })}
           </span>
         </span>
       </div>
 
       <ul className="cadence-windows">
         <li className="cadence-window">
-          <span className="cadence-window-label">One beat per step</span>
+          <span className="cadence-window-label">
+            {t('pace.cadence.oneBeatPerStep')}
+          </span>
           <span className="cadence-window-value num">
             {oneToOneLow}&ndash;{oneToOneHigh} BPM
           </span>
         </li>
         <li className="cadence-window">
           <span className="cadence-window-label">
-            One beat per two steps
-            <span className="cadence-window-hint">where most music sits</span>
+            {t('pace.cadence.oneBeatPerTwoSteps')}
+            <span className="cadence-window-hint">
+              {t('pace.cadence.mostMusicHint')}
+            </span>
           </span>
           <span className="cadence-window-value num">
             {halfLow}&ndash;{halfHigh} BPM
@@ -62,25 +68,18 @@ export default function CadenceCard() {
       </ul>
 
       <p className="card-note">
-        {isMeasured ? (
-          <>
-            Fitted to your measured {cadence.measuredStepsPerMinute} spm at{' '}
-            {formatPace(cadence.measuredAtPaceMinPerKm)}/km.
-          </>
-        ) : (
-          <>
-            Estimated from your height ({cadence.heightCm} cm). The height
-            adjustment is a rule of thumb — if your watch reports your cadence,
-            entering it is strictly better.
-          </>
-        )}
+        {isMeasured
+          ? t('pace.cadence.measuredNote', {
+              steps: cadence.measuredStepsPerMinute,
+              unit: t('common.spm'),
+              pace: formatPace(cadence.measuredAtPaceMinPerKm),
+            })
+          : t('pace.cadence.estimatedNote', { height: cadence.heightCm })}
       </p>
 
       <p className="card-note cadence-caveat">
         <Icon name="info" size={14} className="cadence-caveat-icon" />
-        Running to the beat mainly makes the effort feel easier and helps hold a
-        rhythm. The evidence that it makes you faster is weak, so treat this as
-        comfort, not free speed.
+        {t('pace.cadence.caveat')}
       </p>
 
       <CadenceSettingsSheet

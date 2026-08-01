@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import Icon from '../ui/Icon.tsx';
 import TempoBadge from './TempoBadge.tsx';
@@ -6,6 +7,7 @@ import { buildSongTempos, type SongTempo } from './songTempo.ts';
 import { useBpmAnalysis } from '../../hooks/useBpmAnalysis.ts';
 import { useDebounce } from '../../hooks/useDebounce.ts';
 import { searchTracks } from '../../utils/spotify.ts';
+import { translateSpotifyError } from '../../utils/spotifyErrors.ts';
 import { formatMinutesSeconds } from '../../utils/raceDates.ts';
 import type { CadenceTarget } from '../../utils/cadence.ts';
 import type { Song } from '../../types/index.ts';
@@ -37,6 +39,7 @@ export default function SongSearch({
   avgPaceMinPerKm,
   onAdd,
 }: SongSearchProps) {
+  const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Song[]>([]);
   const [loading, setLoading] = useState(false);
@@ -101,13 +104,7 @@ export default function SongSearch({
         if (cancelled) return;
         setResults([]);
         setSearched(true);
-        // SpotifyApiError extends Error and already carries a sentence written
-        // for the person reading it.
-        setError(
-          cause instanceof Error && cause.message
-            ? cause.message
-            : 'Could not search Spotify right now.',
-        );
+        setError(translateSpotifyError(t, cause, 'music.errors.search'));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -116,13 +113,13 @@ export default function SongSearch({
     return () => {
       cancelled = true;
     };
-  }, [token, debouncedQuery]);
+  }, [token, debouncedQuery, t]);
 
   return (
     <section className="card">
       <div className="card-header">
-        <h2 className="card-title">Add a song</h2>
-        <span className="card-hint">lands at the end</span>
+        <h2 className="card-title">{t('music.search.title')}</h2>
+        <span className="card-hint">{t('music.search.hint')}</span>
       </div>
 
       <div className="search-field">
@@ -132,24 +129,29 @@ export default function SongSearch({
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Song or artist"
-          aria-label="Search Spotify for a song"
+          placeholder={t('music.search.placeholder')}
+          aria-label={t('music.search.inputAria')}
         />
       </div>
 
-      {loading && <p className="spinner-text">Searching Spotify…</p>}
+      {loading && <p className="spinner-text">{t('music.search.searching')}</p>}
 
       {error && <p className="error-text search-status">{error}</p>}
 
       {!loading && !error && searched && results.length === 0 && (
-        <p className="spinner-text">Nothing found for “{debouncedQuery}”.</p>
+        <p className="spinner-text">
+          {t('music.search.nothingFound', { query: debouncedQuery })}
+        </p>
       )}
 
       {results.length > 0 && (
         <div className="search-tempo-bar">
           {bpm.status === 'running' ? (
             <span className="card-note num" role="status">
-              Checking tempo {bpm.done} of {bpm.total}…
+              {t('music.tempo.checkingTempo', {
+                done: bpm.done,
+                total: bpm.total,
+              })}
             </span>
           ) : bpm.pending > 0 ? (
             <button
@@ -158,13 +160,14 @@ export default function SongSearch({
               onClick={bpm.start}
             >
               <Icon name="activity" size={16} />
-              Check tempo
+              {t('music.search.checkTempo')}
             </button>
           ) : (
             <span className="card-note num">
-              {cadenceTarget.bpmRange[0]}&ndash;{cadenceTarget.bpmRange[1]} or{' '}
-              {cadenceTarget.halfTimeBpmRange[0]}&ndash;
-              {cadenceTarget.halfTimeBpmRange[1]} BPM
+              {t('music.search.bpmRanges', {
+                oneToOne: `${cadenceTarget.bpmRange[0]}–${cadenceTarget.bpmRange[1]}`,
+                halfTime: `${cadenceTarget.halfTimeBpmRange[0]}–${cadenceTarget.halfTimeBpmRange[1]}`,
+              })}
             </span>
           )}
 
@@ -175,7 +178,7 @@ export default function SongSearch({
               aria-pressed={inSyncOnly}
               onClick={() => setInSyncOnly((previous) => !previous)}
             >
-              In sync only
+              {t('music.search.inSyncOnly')}
             </button>
           )}
         </div>
@@ -183,8 +186,7 @@ export default function SongSearch({
 
       {inSyncOnly && hiddenCount > 0 && (
         <p className="card-note">
-          {hiddenCount} {hiddenCount === 1 ? 'result' : 'results'} hidden as
-          off-tempo or unchecked.
+          {t('music.search.hidden', { count: hiddenCount })}
         </p>
       )}
 
@@ -226,11 +228,12 @@ export default function SongSearch({
                   className="search-add"
                   onClick={() => onAdd(song)}
                   disabled={added}
-                  aria-label={
+                  aria-label={t(
                     added
-                      ? `${song.name} is already in the playlist`
-                      : `Add ${song.name} to the playlist`
-                  }
+                      ? 'music.search.alreadyAdded'
+                      : 'music.search.addSong',
+                    { name: song.name },
+                  )}
                 >
                   <Icon name={added ? 'check' : 'plus'} size={20} />
                 </button>

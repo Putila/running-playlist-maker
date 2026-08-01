@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+
 import Icon from '../ui/Icon.tsx';
 import Stat from '../ui/Stat.tsx';
 import InRaceSchedule from './InRaceSchedule.tsx';
@@ -9,6 +11,7 @@ import { useRace } from '../../state/RaceStore.tsx';
  * on the morning of the race, so nothing on it is hidden behind a tap.
  */
 export default function InRaceView() {
+  const { t } = useTranslation();
   const { fuelingPlan, fuelSchedule, stations, hasRoute } = useRace();
   const { inRace } = fuelingPlan;
 
@@ -16,25 +19,36 @@ export default function InRaceView() {
     <div className="fuel-view">
       <div className="fuel-stat-stack">
         <div className="stat-grid">
-          <Stat label="Carbs" value={`${inRace.carbsPerHour} g/h`} tone="carb" />
-          <Stat label="Fluid" value={`${inRace.fluidMlPerHour} ml/h`} tone="water" />
-          <Stat label="Sodium" value={`${inRace.sodiumMgPerHour} mg/h`} />
           <Stat
-            label="Gels"
+            label={t('fuel.stats.carbs')}
+            value={t('fuel.stats.perHourCarbs', { grams: inRace.carbsPerHour })}
+            tone="carb"
+          />
+          <Stat
+            label={t('fuel.stats.fluid')}
+            value={t('fuel.stats.perHourFluid', { ml: inRace.fluidMlPerHour })}
+            tone="water"
+          />
+          <Stat
+            label={t('fuel.stats.sodium')}
+            value={t('fuel.stats.perHourSodium', { mg: inRace.sodiumMgPerHour })}
+          />
+          <Stat
+            label={t('fuel.stats.gels')}
             value={`${inRace.servingCount}`}
-            sub={`× ${inRace.carbGramsPerServing} g`}
+            sub={t('fuel.stats.gelsSub', { grams: inRace.carbGramsPerServing })}
             tone="carb"
           />
         </div>
         <div className="stat-grid">
           <Stat
-            label="Total carbs"
-            value={`${inRace.totalCarbGrams} g`}
+            label={t('fuel.stats.totalCarbs')}
+            value={t('fuel.stats.grams', { grams: inRace.totalCarbGrams })}
             tone="carb"
           />
           <Stat
-            label="Total fluid"
-            value={`${inRace.totalFluidMl} ml`}
+            label={t('fuel.stats.totalFluid')}
+            value={t('fuel.stats.millilitres', { ml: inRace.totalFluidMl })}
             tone="water"
           />
         </div>
@@ -43,11 +57,7 @@ export default function InRaceView() {
       {inRace.needsMultipleTransportableCarbs && (
         <div className="notice notice-warn">
           <Icon name="alert" size={18} className="notice-icon" />
-          <span>
-            Above 60 g/h one sugar cannot be absorbed fast enough. Use products
-            that blend glucose and fructose at roughly 2:1, and only run this rate
-            if you have trained your gut for it in long runs.
-          </span>
+          <span>{t('fuel.inRace.multipleCarbsNotice')}</span>
         </div>
       )}
 
@@ -56,8 +66,8 @@ export default function InRaceView() {
           <Icon name="info" size={18} className="notice-icon" />
           <span>
             {hasRoute
-              ? 'This route has no drinks stations tagged as waypoints, so the gels below are spaced by time alone. Add the stations to the GPX and they will line up with real cups of water.'
-              : 'No route is loaded, so the gels below are spaced by time across a half marathon. Load your race GPX on the Route tab to line them up with the real drinks stations.'}
+              ? t('fuel.inRace.noStationsWithRoute')
+              : t('fuel.inRace.noRoute')}
           </span>
         </div>
       )}

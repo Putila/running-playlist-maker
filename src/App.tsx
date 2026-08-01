@@ -4,10 +4,12 @@ import './App.css';
 
 import { RaceStoreProvider, useRace } from './state/RaceStore.tsx';
 import { usePersistentState } from './hooks/usePersistentState.ts';
+import { useBpmProgress } from './hooks/useBpmProgress.ts';
 
 import TopBar from './components/Shell/TopBar.tsx';
 import BottomTabBar, { TABS } from './components/Shell/BottomTabBar.tsx';
 import RaceSetupSheet from './components/Shell/RaceSetupSheet.tsx';
+import SettingsSheet from './components/Shell/SettingsSheet.tsx';
 
 import RouteScreen from './components/Screens/RouteScreen.tsx';
 import PaceScreen from './components/Screens/PaceScreen.tsx';
@@ -27,6 +29,8 @@ function Shell() {
   const race = useRace();
   const [storedTab, setStoredTab] = usePersistentState<TabId>('tab', 'route');
   const [setupOpen, setSetupOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const bpmProgress = useBpmProgress();
 
   // A tab id persisted by an older build could no longer exist; fall back
   // rather than rendering an empty screen.
@@ -34,6 +38,8 @@ function Shell() {
 
   const openSetup = useCallback(() => setSetupOpen(true), []);
   const closeSetup = useCallback(() => setSetupOpen(false), []);
+  const openSettings = useCallback(() => setSettingsOpen(true), []);
+  const closeSettings = useCallback(() => setSettingsOpen(false), []);
 
   const subtitle = (() => {
     switch (tab) {
@@ -73,14 +79,39 @@ function Shell() {
   if (race.songs.length === 0) incomplete.push('music');
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${bpmProgress ? 'app-shell-scanning' : ''}`}>
       <TopBar
         title={race.setup.raceName || t('app.name')}
         subtitle={subtitle}
         metric={formatTotalTime(race.finishSeconds)}
         metricLabel={t('app.finish')}
-        onSettings={openSetup}
+        onRaceSetup={openSetup}
+        onSettings={openSettings}
       />
+
+      {bpmProgress && (
+        <div
+          className="scan-bar"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={bpmProgress.total}
+          aria-valuenow={bpmProgress.done}
+          aria-label={t('settings.tempoData')}
+        >
+          <div
+            className="scan-bar-fill"
+            style={{
+              width: `${bpmProgress.total === 0 ? 0 : (bpmProgress.done / bpmProgress.total) * 100}%`,
+            }}
+          />
+          <span className="scan-bar-label num">
+            {t('shell.scanning', {
+              done: bpmProgress.done,
+              total: bpmProgress.total,
+            })}
+          </span>
+        </div>
+      )}
 
       <main className="screen screen-enter" key={tab}>
         {tab === 'route' && <RouteScreen />}
@@ -93,6 +124,11 @@ function Shell() {
       <BottomTabBar active={tab} onChange={setStoredTab} incomplete={incomplete} />
 
       <RaceSetupSheet open={setupOpen} onClose={closeSetup} />
+      <SettingsSheet
+        open={settingsOpen}
+        onClose={closeSettings}
+        bpmProgress={bpmProgress}
+      />
     </div>
   );
 }

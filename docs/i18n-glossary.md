@@ -47,7 +47,7 @@ most of what makes a translation feel native; a screen that calls cadence
 | running order | soittojärjestys | |
 | song / track | kappale | |
 | carb loading | hiilihydraattitankkaus | |
-| carbs | hiilihydraatit | |
+| carbs | hiilihydraatit (prose) / hiilarit (labels) | The colloquial *hiilarit* is what Finnish runners say and fits a stat tile; full prose uses *hiilihydraatti*. Do not mix the two inside one sentence. |
 | hydration | nesteytys | |
 | fluid | neste | |
 | sweat rate | hikoilunopeus | |

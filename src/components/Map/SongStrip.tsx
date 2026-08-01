@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { SongPlacement } from '../../types/index.ts';
 import { colorForIndex, darkenColor } from '../../utils/songColors.ts';
+import { formatDecimal } from '../../utils/locale.ts';
 import { formatElapsed } from '../../utils/raceDates.ts';
 import './SongStrip.css';
 
@@ -39,6 +41,7 @@ export default function SongStrip({
   totalDistance,
   onSelect,
 }: SongStripProps) {
+  const { t } = useTranslation();
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
   const kmTicks = useMemo(() => {
@@ -73,16 +76,16 @@ export default function SongStrip({
   return (
     <section className="card song-strip-card">
       <div className="card-header">
-        <h2 className="card-title">Songs on the route</h2>
+        <h2 className="card-title">{t('route.songStrip.title')}</h2>
         <span className="card-hint num">
-          {placements.length} {placements.length === 1 ? 'song' : 'songs'}
+          {t('common.songCount', { count: placements.length })}
         </span>
       </div>
 
       <div
         className="song-strip"
         role="group"
-        aria-label="Songs along the route, in running order"
+        aria-label={t('route.songStrip.stripAria')}
       >
         {placements.map((placement, i) => {
           const left = (placement.startDistance / totalDistance) * 100;
@@ -105,7 +108,13 @@ export default function SongStrip({
                 borderColor: isActive ? darkenColor(color, 60) : 'transparent',
               }}
               aria-pressed={isActive}
-              aria-label={`${i + 1}. ${placement.song.name} by ${placement.song.artist}, ${(placement.startDistance / 1000).toFixed(1)} to ${(placement.endDistance / 1000).toFixed(1)} km`}
+              aria-label={t('route.songStrip.blockAria', {
+                index: i + 1,
+                song: placement.song.name,
+                artist: placement.song.artist,
+                from: formatDecimal(placement.startDistance / 1000, 1),
+                to: formatDecimal(placement.endDistance / 1000, 1),
+              })}
               onClick={() => pick(i)}
             >
               {width > 7 && (
@@ -147,8 +156,8 @@ export default function SongStrip({
           </span>
           <span className="song-strip-detail-when num">
             <span>
-              {(active.startDistance / 1000).toFixed(1)}–
-              {(active.endDistance / 1000).toFixed(1)} km
+              {formatDecimal(active.startDistance / 1000, 1)}–
+              {formatDecimal(active.endDistance / 1000, 1)} {t('common.km')}
             </span>
             <span className="song-strip-detail-time">
               {formatElapsed(active.startTime)}
@@ -157,10 +166,15 @@ export default function SongStrip({
         </div>
       ) : (
         <p className="card-note">
-          Every colour is one song, and the same colours mark the route on the map.
-          Tap a block to see which.
-          {uncoveredPercent > 0.5 &&
-            ` The hatched tail is the last ${(uncoveredMeters / 1000).toFixed(1)} km, where the playlist has run out.`}
+          {t('route.songStrip.legend')}
+          {uncoveredPercent > 0.5 && (
+            <>
+              {' '}
+              {t('route.songStrip.uncoveredTail', {
+                km: formatDecimal(uncoveredMeters / 1000, 1),
+              })}
+            </>
+          )}
         </p>
       )}
     </section>

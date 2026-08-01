@@ -1,3 +1,6 @@
+import { useMemo } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
+
 import NumberField from '../Fuel/NumberField.tsx';
 import Segmented, { type SegmentedOption } from '../ui/Segmented.tsx';
 import Sheet from '../ui/Sheet.tsx';
@@ -7,11 +10,6 @@ import { formatPace } from '../../utils/pace.ts';
 import { stepsPerMinuteFor } from '../../utils/cadence.ts';
 
 type Source = 'estimate' | 'measured';
-
-const SOURCES: SegmentedOption<Source>[] = [
-  { value: 'estimate', label: 'From height' },
-  { value: 'measured', label: 'From my watch' },
-];
 
 /** Seconds per km moved by one tap, matching the split editor. */
 const PACE_STEP_SECONDS = 5;
@@ -35,7 +33,16 @@ export default function CadenceSettingsSheet({
   open,
   onClose,
 }: CadenceSettingsSheetProps) {
+  const { t } = useTranslation();
   const { cadence, updateCadence, avgPaceMinPerKm } = useRace();
+
+  const sources: SegmentedOption<Source>[] = useMemo(
+    () => [
+      { value: 'estimate', label: t('pace.cadence.settings.fromHeight') },
+      { value: 'measured', label: t('pace.cadence.settings.fromWatch') },
+    ],
+    [t],
+  );
 
   const source: Source =
     cadence.measuredStepsPerMinute === null ? 'estimate' : 'measured';
@@ -60,56 +67,61 @@ export default function CadenceSettingsSheet({
   };
 
   return (
-    <Sheet open={open} title="Cadence" onClose={onClose}>
+    <Sheet
+      open={open}
+      title={t('pace.cadence.settings.title')}
+      onClose={onClose}
+    >
       <Segmented
-        options={SOURCES}
+        options={sources}
         value={source}
         onChange={changeSource}
-        ariaLabel="Where the cadence target comes from"
+        ariaLabel={t('pace.cadence.settings.sourceLabel')}
       />
 
       {source === 'estimate' ? (
         <>
           <NumberField
             id="cadence-height"
-            label="Height (cm)"
+            label={t('pace.cadence.settings.heightLabel')}
             value={cadence.heightCm}
             min={140}
             max={210}
             onChange={(value) => updateCadence({ heightCm: value })}
           />
-          <p className="card-note">
-            Taller runners take longer steps and turn over more slowly at the
-            same speed. This correction is a rule of thumb rather than a
-            published figure, so it is only a starting point — a reading off
-            your watch replaces it entirely.
-          </p>
+          <p className="card-note">{t('pace.cadence.settings.heightNote')}</p>
         </>
       ) : (
         <>
           <NumberField
             id="cadence-measured"
-            label="Cadence (steps per minute)"
+            label={t('pace.cadence.settings.measuredLabel')}
             value={cadence.measuredStepsPerMinute ?? 170}
             min={120}
             max={240}
             onChange={(value) => updateCadence({ measuredStepsPerMinute: value })}
-            hint="Your watch's average cadence, not stride rate. If it reports around 85, double it."
+            hint={t('pace.cadence.settings.measuredHint')}
           />
 
           <Stepper
             display={formatPace(cadence.measuredAtPaceMinPerKm)}
-            unit="pace it was measured at"
+            unit={t('pace.cadence.settings.measuredAtPace')}
             onDecrement={() => nudgePace(-PACE_STEP_SECONDS)}
             onIncrement={() => nudgePace(PACE_STEP_SECONDS)}
-            decrementLabel={`${PACE_STEP_SECONDS} seconds per km faster`}
-            incrementLabel={`${PACE_STEP_SECONDS} seconds per km slower`}
+            decrementLabel={t('pace.stepper.paceFaster', {
+              count: PACE_STEP_SECONDS,
+            })}
+            incrementLabel={t('pace.stepper.paceSlower', {
+              count: PACE_STEP_SECONDS,
+            })}
           />
 
           <p className="card-note">
-            The whole plan is fitted from this one point, so it is worth getting
-            the pace right. Your race pace is currently{' '}
-            <span className="num">{formatPace(avgPaceMinPerKm)}</span>/km.
+            <Trans
+              i18nKey="pace.cadence.settings.fitNote"
+              values={{ pace: formatPace(avgPaceMinPerKm) }}
+              components={{ pace: <span className="num" /> }}
+            />
           </p>
         </>
       )}

@@ -5,8 +5,10 @@ import {
   type MouseEvent,
   type ReactElement,
 } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { TrackPoint, SongPlacement, KilometerSegment } from '../../types/index.ts';
 import { colorForIndex, darkenColor } from '../../utils/songColors.ts';
+import { formatDecimal, formatInteger } from '../../utils/locale.ts';
 import './LinearRouteView.css';
 
 interface LinearRouteViewProps {
@@ -34,6 +36,7 @@ export default function LinearRouteView({
   segments: _segments,
 }: LinearRouteViewProps) {
   void _segments; // reserved for future use
+  const { t } = useTranslation();
   const gradientId = useId();
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const [pinnedIndex, setPinnedIndex] = useState<number | null>(null);
@@ -82,7 +85,7 @@ export default function LinearRouteView({
   if (trackPoints.length < 2 || totalDistance === 0) {
     return (
       <div className="linear-route-view linear-route-view-empty">
-        <p>Upload a GPX file to see the linear route view</p>
+        <p>{t('route.linear.empty')}</p>
       </div>
     );
   }
@@ -156,7 +159,12 @@ export default function LinearRouteView({
                 backgroundColor: color,
                 borderColor: isActive ? darkenColor(color, 30) : 'transparent',
               }}
-              aria-label={`${placement.song.name} by ${placement.song.artist}, from ${(placement.startDistance / 1000).toFixed(1)} to ${(placement.endDistance / 1000).toFixed(1)} km`}
+              aria-label={t('route.linear.blockAria', {
+                song: placement.song.name,
+                artist: placement.song.artist,
+                from: formatDecimal(placement.startDistance / 1000, 1),
+                to: formatDecimal(placement.endDistance / 1000, 1),
+              })}
               onMouseEnter={(e) => handleMouseEnter(i, e)}
               onMouseLeave={handleMouseLeave}
               onClick={(e) => handleClick(i, e)}
@@ -230,16 +238,16 @@ export default function LinearRouteView({
               style={{ left: `${left}%` }}
             >
               <div className="linear-km-tick" />
-              <span className="linear-km-label">{km} km</span>
+              <span className="linear-km-label">
+                {formatInteger(km)} {t('common.km')}
+              </span>
             </div>
           );
         })}
       </div>
 
       {placements.length === 0 && (
-        <p className="linear-route-hint">
-          No songs placed yet &mdash; import a playlist to fill the strip
-        </p>
+        <p className="linear-route-hint">{t('route.linear.noSongs')}</p>
       )}
 
       {/* Tooltip */}
@@ -266,8 +274,9 @@ export default function LinearRouteView({
           </div>
           <div className="linear-tooltip-details">
             <span>
-              {(activePlacement.startDistance / 1000).toFixed(2)} km &ndash;{' '}
-              {(activePlacement.endDistance / 1000).toFixed(2)} km
+              {formatDecimal(activePlacement.startDistance / 1000, 2)}{' '}
+              {t('common.km')} &ndash;{' '}
+              {formatDecimal(activePlacement.endDistance / 1000, 2)} {t('common.km')}
             </span>
             <span>
               {formatTime(activePlacement.startTime)} &ndash;{' '}

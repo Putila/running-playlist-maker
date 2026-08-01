@@ -1,9 +1,24 @@
 import type { PaceEntry } from '../types/index.ts';
 
+/**
+ * The strategy ids, which are also the translation sub-keys. Spelling them out
+ * as a union is what keeps `nameKey` a literal type, so a typo in a key is a
+ * compile error rather than a raw key rendered on the strategy card.
+ */
+type StrategyId =
+  | 'even'
+  | 'negative'
+  | 'progressive'
+  | 'conservative'
+  | 'elevation';
+
 export interface PacingStrategy {
+  /** Persisted in localStorage and asserted in e2e tests. Never rename these. */
   id: string;
-  name: string;
-  description: string;
+  /** Translation key for the strategy's display name. */
+  nameKey: `pace.strategies.${StrategyId}.name`;
+  /** Translation key for the one-line description shown under the name. */
+  descriptionKey: `pace.strategies.${StrategyId}.description`;
   /** Whether this strategy requires elevation data */
   requiresElevation?: boolean;
   generate(
@@ -42,8 +57,8 @@ function normalizeToTarget(
 // ---------------------------------------------------------------------------
 const evenSplit: PacingStrategy = {
   id: 'even',
-  name: 'Even Split',
-  description: 'Uniform pace for every kilometer',
+  nameKey: 'pace.strategies.even.name',
+  descriptionKey: 'pace.strategies.even.description',
   generate(totalKm: number, targetPace: number): PaceEntry[] {
     const count = Math.ceil(totalKm);
     const paces: PaceEntry[] = [];
@@ -59,8 +74,8 @@ const evenSplit: PacingStrategy = {
 // ---------------------------------------------------------------------------
 const negativeSplit: PacingStrategy = {
   id: 'negative',
-  name: 'Negative Split',
-  description: 'First half slower, second half faster',
+  nameKey: 'pace.strategies.negative.name',
+  descriptionKey: 'pace.strategies.negative.description',
   generate(totalKm: number, targetPace: number): PaceEntry[] {
     const count = Math.ceil(totalKm);
     const halfPoint = Math.floor(count / 2);
@@ -94,8 +109,8 @@ const negativeSplit: PacingStrategy = {
 // ---------------------------------------------------------------------------
 const progressiveBuild: PacingStrategy = {
   id: 'progressive',
-  name: 'Progressive Build',
-  description: 'Start slow, gradually speed up throughout',
+  nameKey: 'pace.strategies.progressive.name',
+  descriptionKey: 'pace.strategies.progressive.description',
   generate(totalKm: number, targetPace: number): PaceEntry[] {
     const count = Math.ceil(totalKm);
     // Start 15s/km slow, end 10s/km fast -> linear interpolation
@@ -119,8 +134,8 @@ const progressiveBuild: PacingStrategy = {
 // ---------------------------------------------------------------------------
 const conservativeStart: PacingStrategy = {
   id: 'conservative',
-  name: 'Conservative Start',
-  description: 'Easy first third, on-pace middle, fast finish',
+  nameKey: 'pace.strategies.conservative.name',
+  descriptionKey: 'pace.strategies.conservative.description',
   generate(totalKm: number, targetPace: number): PaceEntry[] {
     const count = Math.ceil(totalKm);
     const firstThird = Math.floor(count / 3);
@@ -149,8 +164,8 @@ const conservativeStart: PacingStrategy = {
 // ---------------------------------------------------------------------------
 const elevationAdjusted: PacingStrategy = {
   id: 'elevation',
-  name: 'Elevation Adjusted',
-  description: 'Adjusts pace based on uphill/downhill profile',
+  nameKey: 'pace.strategies.elevation.name',
+  descriptionKey: 'pace.strategies.elevation.description',
   requiresElevation: true,
   generate(
     totalKm: number,

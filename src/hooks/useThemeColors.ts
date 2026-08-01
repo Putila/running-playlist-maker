@@ -11,7 +11,11 @@ import { useCallback, useEffect, useState } from 'react';
  * Leaflet's default blue in production. Resolving the token to a value and
  * handing it to Leaflet as `color` is deterministic in both.
  *
- * Re-reads when the colour scheme flips, so light mode still works.
+ * Re-reads whenever the theme changes, so light mode still works. That means
+ * watching two things: the OS preference (while the app is following it) and the
+ * `data-theme` attribute the theme switcher writes. Watching only the media
+ * query would leave the route drawn in the previous scheme's colour after a
+ * manual switch, which is precisely the bug this hook exists to prevent.
  */
 export function useThemeColors<T extends string>(
   names: readonly T[],
@@ -34,15 +38,31 @@ export function useThemeColors<T extends string>(
 
   useEffect(() => {
     setColors(read());
+    const onChange = () => setColors(read());
+
+    // The theme switcher writes data-theme on <html>; a manual light/dark change
+    // never touches the media query.
+    let observer: MutationObserver | null = null;
+    if (typeof MutationObserver !== 'undefined') {
+      observer = new MutationObserver(onChange);
+      observer.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['data-theme'],
+      });
+    }
 
     // Guarded: jsdom has no matchMedia, and a throw here would take the whole
     // component down rather than just losing the colour-scheme listener.
-    if (typeof window.matchMedia !== 'function') return;
+    const query =
+      typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-color-scheme: dark)')
+        : null;
+    query?.addEventListener('change', onChange);
 
-    const query = window.matchMedia('(prefers-color-scheme: dark)');
-    const onChange = () => setColors(read());
-    query.addEventListener('change', onChange);
-    return () => query.removeEventListener('change', onChange);
+    return () => {
+      observer?.disconnect();
+      query?.removeEventListener('change', onChange);
+    };
   }, [read]);
 
   return colors;

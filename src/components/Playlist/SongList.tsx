@@ -1,6 +1,8 @@
 import { useCallback, useState, type DragEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import Icon from '../ui/Icon.tsx';
+import { formatDecimal } from '../../utils/locale.ts';
 import { formatTotalTime } from '../../utils/pace.ts';
 import { formatMinutesSeconds } from '../../utils/raceDates.ts';
 import TempoBadge from './TempoBadge.tsx';
@@ -47,6 +49,7 @@ export default function SongList({
   onMove,
   onDelete,
 }: SongListProps) {
+  const { t } = useTranslation();
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [dragOver, setDragOver] = useState<number | null>(null);
 
@@ -80,10 +83,8 @@ export default function SongList({
       <section className="card">
         <div className="empty-state">
           <Icon name="music" size={32} className="empty-state-icon" />
-          <p className="empty-state-title">No songs yet</p>
-          <p className="empty-state-text">
-            Import a playlist to see which song plays at which kilometre.
-          </p>
+          <p className="empty-state-title">{t('music.songList.emptyTitle')}</p>
+          <p className="empty-state-text">{t('music.songList.emptyText')}</p>
         </div>
       </section>
     );
@@ -94,8 +95,8 @@ export default function SongList({
   return (
     <section className="card card-flush">
       <div className="card-header song-list-header">
-        <h2 className="card-title">Running order</h2>
-        <span className="card-hint">arrows move a song</span>
+        <h2 className="card-title">{t('music.songList.title')}</h2>
+        <span className="card-hint">{t('music.songList.hint')}</span>
       </div>
 
       <ol className="song-list">
@@ -155,7 +156,9 @@ export default function SongList({
                   {played ? (
                     <>
                       <span className="song-badge song-badge-km num">
-                        km {(played.startDistance / 1000).toFixed(1)}
+                        {t('music.songList.kmBadge', {
+                          value: formatDecimal(played.startDistance / 1000, 1),
+                        })}
                       </span>
                       <span className="song-badge num">
                         {formatElapsed(played.startTime)}
@@ -164,7 +167,7 @@ export default function SongList({
                   ) : (
                     <span className="song-badge song-badge-after">
                       <Icon name="flag" size={12} />
-                      after the finish
+                      {t('music.songList.afterFinish')}
                     </span>
                   )}
                   <TempoBadge tempo={tempos?.[index]} />
@@ -179,7 +182,9 @@ export default function SongList({
                     className="btn-icon song-ctl"
                     onClick={() => onMove(index, index - 1)}
                     disabled={index === 0}
-                    aria-label={`Move ${song.name} earlier`}
+                    aria-label={t('music.songList.moveEarlier', {
+                      name: song.name,
+                    })}
                   >
                     <Icon
                       name="chevronDown"
@@ -192,7 +197,9 @@ export default function SongList({
                     className="btn-icon song-ctl"
                     onClick={() => onMove(index, index + 1)}
                     disabled={index === lastIndex}
-                    aria-label={`Move ${song.name} later`}
+                    aria-label={t('music.songList.moveLater', {
+                      name: song.name,
+                    })}
                   >
                     <Icon name="chevronDown" size={20} />
                   </button>
@@ -200,7 +207,7 @@ export default function SongList({
                     type="button"
                     className="btn-icon song-ctl song-ctl-delete"
                     onClick={() => onDelete(song.id)}
-                    aria-label={`Remove ${song.name}`}
+                    aria-label={t('music.songList.remove', { name: song.name })}
                   >
                     <Icon name="trash" size={18} />
                   </button>

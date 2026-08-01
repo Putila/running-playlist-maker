@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import Icon from '../ui/Icon.tsx';
 import Stat from '../ui/Stat.tsx';
@@ -10,6 +11,7 @@ import {
   parseLocalDate,
   toIsoDateString,
 } from '../../utils/coach.ts';
+import { formatDecimal, formatInteger } from '../../utils/locale.ts';
 import { formatShortDate, formatWeekdayShortDate } from '../../utils/raceDates.ts';
 import type { CoachInput, GoalEventType, TrainingPlan } from '../../types/index.ts';
 
@@ -35,25 +37,92 @@ interface CoachFormState {
   easyPace: string;
 }
 
+/**
+ * Validation failures travel as ids rather than sentences, so the same check can
+ * be reported in whichever language the app is speaking.
+ */
+type CoachErrorId =
+  | 'goalDateRequired'
+  | 'targetTimeRequired'
+  | 'weeklyKmRequired'
+  | 'longRunRequired'
+  | 'easyPaceRequired'
+  | 'weeklyKmPositive'
+  | 'longRunPositive'
+  | 'longRunShare'
+  | 'goalDateInvalid'
+  | 'goalDateFuture'
+  | 'targetTimeInvalid'
+  | 'easyPaceInvalid'
+  | 'generateFailed';
+
 interface ValidationResult {
   input: CoachInput | null;
-  errors: string[];
+  errors: CoachErrorId[];
 }
 
-const EVENT_LABELS: Record<GoalEventType, string> = {
-  '5k': '5K',
-  '10k': '10K',
-  half_marathon: 'Half Marathon',
-  marathon: 'Marathon',
+const ERROR_KEYS = {
+  goalDateRequired: 'plan.errors.goalDateRequired',
+  targetTimeRequired: 'plan.errors.targetTimeRequired',
+  weeklyKmRequired: 'plan.errors.weeklyKmRequired',
+  longRunRequired: 'plan.errors.longRunRequired',
+  easyPaceRequired: 'plan.errors.easyPaceRequired',
+  weeklyKmPositive: 'plan.errors.weeklyKmPositive',
+  longRunPositive: 'plan.errors.longRunPositive',
+  longRunShare: 'plan.errors.longRunShare',
+  goalDateInvalid: 'plan.errors.goalDateInvalid',
+  goalDateFuture: 'plan.errors.goalDateFuture',
+  targetTimeInvalid: 'plan.errors.targetTimeInvalid',
+  easyPaceInvalid: 'plan.errors.easyPaceInvalid',
+  generateFailed: 'plan.errors.generateFailed',
+} as const satisfies Record<CoachErrorId, string>;
+
+const EVENT_KEYS = {
+  '5k': 'plan.event.5k',
+  '10k': 'plan.event.10k',
+  half_marathon: 'plan.event.half_marathon',
+  marathon: 'plan.event.marathon',
+} as const satisfies Record<GoalEventType, string>;
+
+type FocusLabelKey =
+  | 'plan.focus.base'
+  | 'plan.focus.build'
+  | 'plan.focus.peak'
+  | 'plan.focus.taper'
+  | 'plan.focus.race';
+
+/**
+ * The badge for each phase id: its colour, so a glance down the weeks shows the
+ * shape of the block, and the key that names it in the active language.
+ */
+const FOCUS_BADGE: Record<string, { className: string; labelKey: FocusLabelKey }> = {
+  base: { className: 'plan-badge-base', labelKey: 'plan.focus.base' },
+  build: { className: 'plan-badge-build', labelKey: 'plan.focus.build' },
+  peak: { className: 'plan-badge-peak', labelKey: 'plan.focus.peak' },
+  taper: { className: 'plan-badge-taper', labelKey: 'plan.focus.taper' },
+  race: { className: 'plan-badge-race', labelKey: 'plan.focus.race' },
 };
 
-/** Focus colours, so a glance down the weeks shows the shape of the block. */
-const FOCUS_CLASS: Record<string, string> = {
-  Base: 'plan-badge-base',
-  Build: 'plan-badge-build',
-  Peak: 'plan-badge-peak',
-  Taper: 'plan-badge-taper',
-  Race: 'plan-badge-race',
+type WorkoutLabelKey =
+  | 'plan.workout.easyStrides'
+  | 'plan.workout.shortIntervals'
+  | 'plan.workout.tempoIntervals'
+  | 'plan.workout.tempoRun'
+  | 'plan.workout.racePaceLongRun'
+  | 'plan.workout.racePaceIntervals'
+  | 'plan.workout.sharpeningStrides'
+  | 'plan.workout.raceDay';
+
+/** A week's key session id resolved to the key that names it. */
+const WORKOUT_KEYS: Record<string, WorkoutLabelKey> = {
+  easyStrides: 'plan.workout.easyStrides',
+  shortIntervals: 'plan.workout.shortIntervals',
+  tempoIntervals: 'plan.workout.tempoIntervals',
+  tempoRun: 'plan.workout.tempoRun',
+  racePaceLongRun: 'plan.workout.racePaceLongRun',
+  racePaceIntervals: 'plan.workout.racePaceIntervals',
+  sharpeningStrides: 'plan.workout.sharpeningStrides',
+  raceDay: 'plan.workout.raceDay',
 };
 
 const STORAGE_KEY = 'coach_form';
@@ -64,6 +133,11 @@ const EASY_PACE_OFFSET_MIN_PER_KM = 1.25;
 /** Weekly volume and long run cannot be derived from a goal, so they start here. */
 const DEFAULT_WEEKLY_KM = '25';
 const DEFAULT_LONG_RUN_KM = '12';
+
+/** One decimal only when there is one, so 35 km does not read '35.0 km'. */
+function formatKmValue(km: number): string {
+  return Number.isInteger(km) ? formatInteger(km) : formatDecimal(km, 1);
+}
 
 function initialFormState(defaults: TrainingDefaults): CoachFormState {
   const targetPace =
@@ -79,54 +153,55 @@ function initialFormState(defaults: TrainingDefaults): CoachFormState {
 }
 
 /**
- * Validation is unchanged from the original desktop coach screen: same checks,
- * same messages, same order, so a plan that generated before still generates.
+ * Validation is unchanged from the original desktop coach screen: same checks in
+ * the same order, so a plan that generated before still generates. Only the
+ * reporting changed, from English sentences to ids the view translates.
  */
 function validateFormState(state: CoachFormState): ValidationResult {
-  const errors: string[] = [];
+  const errors: CoachErrorId[] = [];
 
   let weeklyMileageKm = Number(state.weeklyMileageKm);
   let longRunKm = Number(state.longRunKm);
 
   if (!state.goalDate) {
-    errors.push('Goal date is required.');
+    errors.push('goalDateRequired');
   }
   if (!state.targetTime) {
-    errors.push('Target time is required.');
+    errors.push('targetTimeRequired');
   }
   if (!state.weeklyMileageKm) {
-    errors.push('Current weekly mileage is required.');
+    errors.push('weeklyKmRequired');
   }
   if (!state.longRunKm) {
-    errors.push('Current long run distance is required.');
+    errors.push('longRunRequired');
   }
   if (!state.easyPace) {
-    errors.push('Current easy pace is required.');
+    errors.push('easyPaceRequired');
   }
 
   if (!Number.isFinite(weeklyMileageKm) || weeklyMileageKm <= 0) {
-    errors.push('Weekly mileage must be a positive number.');
+    errors.push('weeklyKmPositive');
     weeklyMileageKm = 0;
   }
 
   if (!Number.isFinite(longRunKm) || longRunKm <= 0) {
-    errors.push('Long run distance must be a positive number.');
+    errors.push('longRunPositive');
     longRunKm = 0;
   }
 
   if (weeklyMileageKm > 0 && longRunKm > weeklyMileageKm * 0.7) {
-    errors.push('Long run should be at most 70% of weekly mileage.');
+    errors.push('longRunShare');
   }
 
   if (state.goalDate) {
     const goalDate = parseLocalDate(state.goalDate);
     if (Number.isNaN(goalDate.getTime())) {
-      errors.push('Goal date format is invalid.');
+      errors.push('goalDateInvalid');
     } else {
       const today = new Date();
       const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
       if (goalDate.getTime() <= todayStart.getTime()) {
-        errors.push('Goal date must be in the future.');
+        errors.push('goalDateFuture');
       }
     }
   }
@@ -134,16 +209,18 @@ function validateFormState(state: CoachFormState): ValidationResult {
   if (state.targetTime) {
     try {
       parseTime(state.targetTime);
-    } catch (error) {
-      errors.push(error instanceof Error ? error.message : 'Target time format is invalid.');
+    } catch {
+      // The parser's own message is English and names the format twice; the id
+      // carries the same information in whichever language is active.
+      errors.push('targetTimeInvalid');
     }
   }
 
   if (state.easyPace) {
     try {
       parsePace(state.easyPace);
-    } catch (error) {
-      errors.push(error instanceof Error ? error.message : 'Easy pace format is invalid.');
+    } catch {
+      errors.push('easyPaceInvalid');
     }
   }
 
@@ -179,11 +256,12 @@ function planFor(state: CoachFormState): TrainingPlan | null {
  * and one card per week instead of the six-column table this replaces.
  */
 export default function TrainingPlanView({ defaults }: TrainingPlanViewProps) {
+  const { t } = useTranslation();
   const [formState, setFormState] = usePersistentState<CoachFormState>(
     STORAGE_KEY,
     initialFormState(defaults),
   );
-  const [errors, setErrors] = useState<string[]>([]);
+  const [errors, setErrors] = useState<CoachErrorId[]>([]);
   const [plan, setPlan] = useState<TrainingPlan | null>(() => planFor(formState));
   // The form only earns its space until there is a plan to look at.
   const [formOpen, setFormOpen] = useState(() => plan === null);
@@ -221,18 +299,16 @@ export default function TrainingPlanView({ defaults }: TrainingPlanViewProps) {
     try {
       setPlan(generateTrainingPlan(validation.input));
       setFormOpen(false);
-    } catch (error) {
-      setErrors([
-        error instanceof Error
-          ? error.message
-          : 'Unable to generate a plan with these inputs.',
-      ]);
+    } catch {
+      setErrors(['generateFailed']);
     }
   };
 
-  const formSummary = `${EVENT_LABELS[formState.eventType]} - ${formatShortDate(
-    formState.goalDate,
-  )} - ${formState.targetTime}`;
+  const formSummary = t('plan.training.formSummary', {
+    event: t(EVENT_KEYS[formState.eventType]),
+    date: formatShortDate(formState.goalDate),
+    time: formState.targetTime,
+  });
 
   return (
     <>
@@ -244,7 +320,7 @@ export default function TrainingPlanView({ defaults }: TrainingPlanViewProps) {
           onClick={() => setFormOpen((open) => !open)}
         >
           <span className="plan-collapse-titles">
-            <span className="card-title">Your goal and fitness</span>
+            <span className="card-title">{t('plan.training.formTitle')}</span>
             <span className="card-hint">{formSummary}</span>
           </span>
           <Icon
@@ -257,15 +333,15 @@ export default function TrainingPlanView({ defaults }: TrainingPlanViewProps) {
         {formOpen && (
           <div className="plan-form">
             <label className="field">
-              <span className="field-label">Goal event</span>
+              <span className="field-label">{t('plan.training.goalEvent')}</span>
               <select
                 className="input"
                 value={formState.eventType}
                 onChange={(event) => change('eventType', event.target.value as GoalEventType)}
               >
-                {(Object.keys(EVENT_LABELS) as GoalEventType[]).map((value) => (
+                {(Object.keys(EVENT_KEYS) as GoalEventType[]).map((value) => (
                   <option key={value} value={value}>
-                    {EVENT_LABELS[value]}
+                    {t(EVENT_KEYS[value])}
                   </option>
                 ))}
               </select>
@@ -273,7 +349,7 @@ export default function TrainingPlanView({ defaults }: TrainingPlanViewProps) {
 
             <div className="field-row">
               <label className="field">
-                <span className="field-label">Goal date</span>
+                <span className="field-label">{t('plan.training.goalDate')}</span>
                 <input
                   className="input input-num"
                   type="date"
@@ -282,7 +358,7 @@ export default function TrainingPlanView({ defaults }: TrainingPlanViewProps) {
                 />
               </label>
               <label className="field">
-                <span className="field-label">Target time (H:MM:SS)</span>
+                <span className="field-label">{t('plan.training.targetTimeField')}</span>
                 <input
                   className="input input-num"
                   type="text"
@@ -296,7 +372,7 @@ export default function TrainingPlanView({ defaults }: TrainingPlanViewProps) {
 
             <div className="field-row">
               <label className="field">
-                <span className="field-label">Weekly km now</span>
+                <span className="field-label">{t('plan.training.weeklyKmField')}</span>
                 <input
                   className="input input-num"
                   type="number"
@@ -307,7 +383,7 @@ export default function TrainingPlanView({ defaults }: TrainingPlanViewProps) {
                 />
               </label>
               <label className="field">
-                <span className="field-label">Longest run (km)</span>
+                <span className="field-label">{t('plan.training.longestRunField')}</span>
                 <input
                   className="input input-num"
                   type="number"
@@ -318,7 +394,7 @@ export default function TrainingPlanView({ defaults }: TrainingPlanViewProps) {
                 />
               </label>
               <label className="field">
-                <span className="field-label">Easy pace (M:SS)</span>
+                <span className="field-label">{t('plan.training.easyPaceField')}</span>
                 <input
                   className="input input-num"
                   type="text"
@@ -333,10 +409,10 @@ export default function TrainingPlanView({ defaults }: TrainingPlanViewProps) {
               <div className="notice notice-danger">
                 <Icon name="alert" size={18} className="notice-icon" />
                 <div>
-                  <p>Check the following:</p>
+                  <p>{t('plan.training.errorsTitle')}</p>
                   <ul className="plan-error-list">
                     {errors.map((error) => (
-                      <li key={error}>{error}</li>
+                      <li key={error}>{t(ERROR_KEYS[error])}</li>
                     ))}
                   </ul>
                 </div>
@@ -345,10 +421,10 @@ export default function TrainingPlanView({ defaults }: TrainingPlanViewProps) {
 
             <div className="plan-form-actions">
               <button type="button" className="btn btn-primary btn-block" onClick={generate}>
-                Generate plan
+                {t('plan.training.generate')}
               </button>
               <button type="button" className="btn btn-ghost btn-block" onClick={useRaceSetup}>
-                Use my race setup
+                {t('plan.training.useRaceSetup')}
               </button>
             </div>
           </div>
@@ -359,25 +435,53 @@ export default function TrainingPlanView({ defaults }: TrainingPlanViewProps) {
         <>
           <section className="plan-section">
             <p className="section-label">
-              <span>Plan summary</span>
+              <span>{t('plan.training.summaryTitle')}</span>
               <span className="num">
-                {EVENT_LABELS[plan.eventType]} &middot; {EVENT_DISTANCE_KM[plan.eventType]} km
+                {t('plan.training.summaryEvent', {
+                  event: t(EVENT_KEYS[plan.eventType]),
+                  distance: formatKmValue(EVENT_DISTANCE_KM[plan.eventType]),
+                })}
               </span>
             </p>
             <div className="stat-grid">
-              <Stat label="Target time" value={formatTotalTime(plan.targetTimeSeconds)} tone="accent" />
-              <Stat label="Target pace" value={`${formatPace(plan.targetPaceMinPerKm)}/km`} tone="accent" />
-              <Stat label="Easy pace" value={`${formatPace(plan.easyPaceMinPerKm)}/km`} />
-              <Stat label="Weeks" value={String(plan.totalWeeks)} tone="plan" />
-              <Stat label="Peak weekly" value={`${plan.peakWeeklyKm} km`} tone="plan" />
-              <Stat label="Peak long run" value={`${plan.peakLongRunKm} km`} tone="plan" />
+              <Stat
+                label={t('plan.training.targetTime')}
+                value={formatTotalTime(plan.targetTimeSeconds)}
+                tone="accent"
+              />
+              <Stat
+                label={t('plan.training.targetPace')}
+                value={`${formatPace(plan.targetPaceMinPerKm)}/km`}
+                tone="accent"
+              />
+              <Stat
+                label={t('plan.training.easyPace')}
+                value={`${formatPace(plan.easyPaceMinPerKm)}/km`}
+              />
+              <Stat
+                label={t('plan.training.weeks')}
+                value={formatInteger(plan.totalWeeks)}
+                tone="plan"
+              />
+              <Stat
+                label={t('plan.training.peakWeekly')}
+                value={`${formatKmValue(plan.peakWeeklyKm)} km`}
+                tone="plan"
+              />
+              <Stat
+                label={t('plan.training.peakLongRun')}
+                value={`${formatKmValue(plan.peakLongRunKm)} km`}
+                tone="plan"
+              />
             </div>
           </section>
 
           <section className="plan-section">
             <p className="section-label">
-              <span>Week by week</span>
-              <span className="num">{plan.weeks.length} weeks</span>
+              <span>{t('plan.training.weekByWeek')}</span>
+              <span className="num">
+                {t('plan.training.weekCount', { count: plan.weeks.length })}
+              </span>
             </p>
             <ol className="plan-weeks">
               {plan.weeks.map((week) => {
@@ -385,6 +489,7 @@ export default function TrainingPlanView({ defaults }: TrainingPlanViewProps) {
                 const isRaceWeek =
                   week.weekStart <= defaults.raceDateIso &&
                   defaults.raceDateIso <= week.weekEnd;
+                const badge = FOCUS_BADGE[week.focus] ?? FOCUS_BADGE.build;
                 return (
                   <li
                     key={week.weekIndex}
@@ -393,26 +498,28 @@ export default function TrainingPlanView({ defaults }: TrainingPlanViewProps) {
                   >
                     <div className="plan-week-head">
                       <div className="plan-week-titles">
-                        <span className="plan-week-num">Week {week.weekIndex + 1}</span>
+                        <span className="plan-week-num">
+                          {t('plan.training.weekNumber', { number: week.weekIndex + 1 })}
+                        </span>
                         <span className="plan-week-dates num">
                           {formatWeekdayShortDate(week.weekStart)} &ndash;{' '}
                           {formatShortDate(week.weekEnd)}
                         </span>
                       </div>
-                      <span
-                        className={`plan-badge ${FOCUS_CLASS[week.focus] ?? 'plan-badge-build'}`}
-                      >
-                        {week.focus}
+                      <span className={`plan-badge ${badge.className}`}>
+                        {t(badge.labelKey)}
                       </span>
                     </div>
 
                     {(isCurrent || isRaceWeek) && (
                       <div className="plan-week-flags">
-                        {isCurrent && <span className="plan-week-chip">This week</span>}
+                        {isCurrent && (
+                          <span className="plan-week-chip">{t('plan.training.thisWeek')}</span>
+                        )}
                         {isRaceWeek && (
                           <span className="plan-week-chip plan-week-chip-race">
                             <Icon name="flag" size={12} />
-                            Race day
+                            {t('plan.raceDay')}
                           </span>
                         )}
                       </div>
@@ -420,20 +527,26 @@ export default function TrainingPlanView({ defaults }: TrainingPlanViewProps) {
 
                     <div className="plan-week-figures">
                       <span className="plan-week-figure">
-                        <span className="plan-week-figure-label">Total</span>
+                        <span className="plan-week-figure-label">
+                          {t('plan.training.total')}
+                        </span>
                         <span className="plan-week-figure-value num">
-                          {week.totalKm.toFixed(1)} km
+                          {formatDecimal(week.totalKm, 1)} km
                         </span>
                       </span>
                       <span className="plan-week-figure">
-                        <span className="plan-week-figure-label">Long run</span>
+                        <span className="plan-week-figure-label">
+                          {t('plan.training.longRun')}
+                        </span>
                         <span className="plan-week-figure-value num">
-                          {week.longRunKm.toFixed(1)} km
+                          {formatDecimal(week.longRunKm, 1)} km
                         </span>
                       </span>
                     </div>
 
-                    <p className="plan-week-workout">{week.keyWorkout}</p>
+                    <p className="plan-week-workout">
+                      {t(WORKOUT_KEYS[week.keyWorkout] ?? 'plan.workout.easyStrides')}
+                    </p>
                   </li>
                 );
               })}
@@ -444,11 +557,8 @@ export default function TrainingPlanView({ defaults }: TrainingPlanViewProps) {
         <section className="card">
           <div className="empty-state">
             <Icon name="calendar" size={34} className="empty-state-icon" />
-            <p className="empty-state-title">No training plan yet</p>
-            <p className="empty-state-text">
-              Fill in your goal and current fitness above, then generate a week-by-week
-              plan up to race day.
-            </p>
+            <p className="empty-state-title">{t('plan.training.emptyTitle')}</p>
+            <p className="empty-state-text">{t('plan.training.emptyText')}</p>
           </div>
         </section>
       )}

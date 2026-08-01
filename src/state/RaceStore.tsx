@@ -34,7 +34,8 @@ import {
   type ScheduledFuelItem,
   type StationTiming,
 } from '../utils/raceSchedule.ts';
-import { reorderPlaylistOnSpotify, SpotifyApiError } from '../utils/spotify.ts';
+import { reorderPlaylistOnSpotify } from '../utils/spotify.ts';
+import { spotifyErrorKey, type SpotifyErrorKey } from '../utils/spotifyErrors.ts';
 import { cadenceTargetFor, type CadenceTarget } from '../utils/cadence.ts';
 
 import type { GpxWaypoint } from '../utils/gpx.ts';
@@ -120,7 +121,8 @@ interface RaceStoreValue {
   token: string | null;
   isAuthenticated: boolean;
   isRestoringAuth: boolean;
-  authError: string | null;
+  /** A translation key, not prose: the hook that sets it has no translator. */
+  authError: SpotifyErrorKey | null;
   login: () => void;
   logout: () => void;
   songs: Song[];
@@ -134,7 +136,8 @@ interface RaceStoreValue {
   deleteSong: (songId: string) => void;
   addSong: (song: Song) => void;
   syncStatus: SyncStatus;
-  syncError: string | null;
+  /** A translation key, not prose. */
+  syncError: SpotifyErrorKey | null;
   syncToSpotify: () => Promise<void>;
 
   // --- Fuel ---
@@ -398,7 +401,7 @@ export function RaceStoreProvider({ children }: { children: ReactNode }) {
   const [playlistId, setPlaylistId] = useState<string | null>(null);
   const [playlistName, setPlaylistName] = useState<string | null>(null);
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('idle');
-  const [syncError, setSyncError] = useState<string | null>(null);
+  const [syncError, setSyncError] = useState<SpotifyErrorKey | null>(null);
 
   const selectPlaylist = useCallback(
     (nextSongs: Song[], id: string, name: string) => {
@@ -462,11 +465,11 @@ export function RaceStoreProvider({ children }: { children: ReactNode }) {
       setSyncStatus('success');
     } catch (error) {
       setSyncStatus('error');
-      setSyncError(
-        error instanceof SpotifyApiError || error instanceof Error
-          ? error.message
-          : 'Could not save the new order to Spotify.',
-      );
+      // A key rather than error.message, which was always English. The status
+      // still reaches the reader: a 429 says it is rate limited, not just that
+      // saving failed.
+      console.warn('Saving the playlist order failed', error);
+      setSyncError(spotifyErrorKey(error) ?? 'spotify.errors.saveOrder');
     }
   }, [token, playlistId, songs]);
 

@@ -1,1 +1,93 @@
-{}
+{
+  "view": {
+    "label": "Route view",
+    "map": "Map",
+    "routeOnly": "Route",
+    "linear": "Linear"
+  },
+  "stationKind": {
+    "drink": "Drink station",
+    "cheer": "Cheering point",
+    "startFinish": "Start / finish",
+    "other": "Waypoint"
+  },
+  "countdown": {
+    "notSet": "Race date not set",
+    "yesterday": "Yesterday",
+    "daysAgo_one": "{{count}} day ago",
+    "daysAgo_other": "{{count}} days ago"
+  },
+  "setup": {
+    "eyebrow": "Your race",
+    "untitledRace": "Your next race",
+    "intro": "Start with the course. Once the route is in, pace, music and fuel all line up against it kilometre by kilometre.",
+    "dropTitle": "Upload a GPX route",
+    "dropHint": "Tap to pick a file from this phone, or drag one in on a computer",
+    "example": "Use the Helsinki Half 2026 route",
+    "exampleLoading": "Loading route…",
+    "reading": "Reading the route…",
+    "unreadableFile": "That file could not be read. Try another .gpx file.",
+    "notGpx": "Routes have to be .gpx files.",
+    "exampleFailed": "The Helsinki Half route could not be loaded. Check your connection and try again.",
+    "savedTitle": "Your routes",
+    "emptyTitle": "No routes saved yet",
+    "emptyText": "Every route you load is kept on this device, so you can pick the course back up on your next run through the plan.",
+    "distancePending": "Distance pending",
+    "keepAria": "Keep {{name}}",
+    "deleteAria": "Delete {{name}}"
+  },
+  "overview": {
+    "untitled": "Route",
+    "fullscreenAria": "Expand map to full screen",
+    "songHint": "Import a playlist on the {{tab}} tab to colour the route by song.",
+    "distance": "Distance",
+    "elevation": "Elevation",
+    "aidStations": "Aid stations",
+    "withGel_one": "{{count}} with gel",
+    "withGel_other": "{{count}} with gel",
+    "finish": "Finish",
+    "elevationTitle": "Elevation",
+    "stationsTitle": "Aid stations",
+    "withDrinks_one": "{{count}} with drinks",
+    "withDrinks_other": "{{count}} with drinks",
+    "approxTitle": "Matched to the nearest point on the route",
+    "gel": "Gel",
+    "changeRoute": "Change route"
+  },
+  "map": {
+    "empty": "Upload a GPX file to see the route",
+    "kmMarker": "Km {{km}}"
+  },
+  "elevation": {
+    "empty": "No elevation data for this route",
+    "chartAria": "Elevation profile: {{min}} to {{max}} metres over {{km}} kilometres"
+  },
+  "linear": {
+    "empty": "Upload a GPX file to see the linear route view",
+    "blockAria": "{{song}} by {{artist}}, from {{from}} to {{to}} km",
+    "noSongs": "No songs placed yet — import a playlist to fill the strip"
+  },
+  "layers": {
+    "title": "Map style",
+    "activeAria": "Map style: {{style}}",
+    "standard": {
+      "name": "Standard",
+      "hint": "OpenStreetMap, with street names"
+    },
+    "minimal": {
+      "name": "Minimal",
+      "hint": "Pale basemap, keeps the route dominant"
+    },
+    "topo": {
+      "name": "Topo",
+      "hint": "Contour lines, for reading the hills"
+    }
+  },
+  "songStrip": {
+    "title": "Songs on the route",
+    "stripAria": "Songs along the route, in running order",
+    "blockAria": "{{index}}. {{song}} by {{artist}}, {{from}} to {{to}} km",
+    "legend": "Every colour is one song, and the same colours mark the route on the map. Tap a block to see which.",
+    "uncoveredTail": "The hatched tail is the last {{km}} km, where the playlist has run out."
+  }
+}

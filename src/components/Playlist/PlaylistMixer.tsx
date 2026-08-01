@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import Icon from '../ui/Icon.tsx';
 import NumberField from '../Fuel/NumberField.tsx';
@@ -11,6 +12,7 @@ import {
   fetchUserPlaylists,
   type CreatedPlaylist,
 } from '../../utils/spotify.ts';
+import { translateSpotifyError } from '../../utils/spotifyErrors.ts';
 import {
   clampBpm,
   describeRange,
@@ -27,10 +29,6 @@ interface PlaylistMixerProps {
   cadenceTarget: CadenceTarget;
   /** Race duration, so the mix can be measured against it. */
   finishSeconds: number;
-}
-
-function messageOf(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message ? error.message : fallback;
 }
 
 function megabytes(trackCount: number): number {
@@ -52,6 +50,7 @@ export default function PlaylistMixer({
   cadenceTarget,
   finishSeconds,
 }: PlaylistMixerProps) {
+  const { t } = useTranslation();
   const [playlists, setPlaylists] = useState<SpotifyPlaylist[]>([]);
   const [loadingPlaylists, setLoadingPlaylists] = useState(true);
   const [listError, setListError] = useState<string | null>(null);
@@ -82,7 +81,7 @@ export default function PlaylistMixer({
       })
       .catch((cause: unknown) => {
         if (!cancelled) {
-          setListError(messageOf(cause, 'Could not load your Spotify playlists.'));
+          setListError(translateSpotifyError(t, cause, 'music.errors.loadPlaylists'));
         }
       })
       .finally(() => {
@@ -92,7 +91,7 @@ export default function PlaylistMixer({
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, t]);
 
   const filtered = useMemo(() => {
     const needle = filter.trim().toLowerCase();
@@ -146,11 +145,11 @@ export default function PlaylistMixer({
 
       setCandidates(collected);
     } catch (cause: unknown) {
-      setTracksError(messageOf(cause, 'Could not read those playlists.'));
+      setTracksError(translateSpotifyError(t, cause, 'music.errors.readPlaylists'));
     } finally {
       setLoadingTracks(false);
     }
-  }, [token, selectedPlaylists]);
+  }, [token, selectedPlaylists, t]);
 
   const matches = useMemo(() => {
     if (!candidates) return [];
@@ -171,14 +170,19 @@ export default function PlaylistMixer({
     [matches],
   );
 
-  const defaultName = `Race mix ${describeRange(range)}`;
+  const defaultName = t('music.mix.defaultName', {
+    range: describeRange(range),
+  });
 
   const create = useCallback(async () => {
     setCreating(true);
     setCreateError(null);
     try {
       const playlist = await createPlaylist(token, name.trim() || defaultName, {
-        description: `${matches.length} songs at ${describeRange(range)}, built with mara-helper.`,
+        description: t('music.mix.description', {
+          count: matches.length,
+          range: describeRange(range),
+        }),
       });
       await addTracksToPlaylist(
         token,
@@ -187,11 +191,11 @@ export default function PlaylistMixer({
       );
       setCreated(playlist);
     } catch (cause: unknown) {
-      setCreateError(messageOf(cause, 'Could not create the playlist.'));
+      setCreateError(translateSpotifyError(t, cause, 'music.errors.createPlaylist'));
     } finally {
       setCreating(false);
     }
-  }, [token, name, defaultName, matches, range]);
+  }, [token, name, defaultName, matches, range, t]);
 
   const scanPercent = bpm.total === 0 ? 0 : Math.round((bpm.done / bpm.total) * 100);
   const rated = candidates
@@ -202,27 +206,30 @@ export default function PlaylistMixer({
     <>
       <section className="card">
         <div className="card-header">
-          <h2 className="card-title">Mix by tempo</h2>
+          <h2 className="card-title">{t('music.mix.title')}</h2>
         </div>
-        <p className="card-note">
-          Pick the playlists to draw from, set a tempo window, and this collects
-          every song in them that fits into one new playlist. Duplicates across
-          playlists are only taken once.
-        </p>
+        <p className="card-note">{t('music.mix.note')}</p>
       </section>
 
       {/* --- 1. sources ------------------------------------------------- */}
       <section className="card card-flush">
         <div className="card-header mix-head">
-          <h2 className="card-title">Draw from</h2>
+          <h2 className="card-title">{t('music.mix.drawFrom')}</h2>
           <span className="card-hint num">
             {selected.size === 0
-              ? `${playlists.length} playlists`
-              : `${selected.size} selected · ${selectedTrackTotal} tracks`}
+              ? t('music.mix.sourceCount', { count: playlists.length })
+              : t('music.mix.selectedCount', {
+                  count: selected.size,
+                  tracks: t('common.trackCount', {
+                    count: selectedTrackTotal,
+                  }),
+                })}
           </span>
         </div>
 
-        {loadingPlaylists && <p className="spinner-text mix-pad">Loading your playlists…</p>}
+        {loadingPlaylists && (
+          <p className="spinner-text mix-pad">{t('music.loadingPlaylists')}</p>
+        )}
         {listError && <p className="error-text mix-pad">{listError}</p>}
 
         {playlists.length >= 8 && (
@@ -232,8 +239,8 @@ export default function PlaylistMixer({
               type="search"
               value={filter}
               onChange={(event) => setFilter(event.target.value)}
-              placeholder="Filter playlists"
-              aria-label="Filter playlists by name"
+              placeholder={t('music.filterPlaylists')}
+              aria-label={t('music.filterPlaylistsAria')}
             />
           </div>
         )}
@@ -256,8 +263,7 @@ export default function PlaylistMixer({
                     <span className="pl-info">
                       <span className="pl-name truncate">{playlist.name}</span>
                       <span className="pl-count num">
-                        {playlist.trackCount}{' '}
-                        {playlist.trackCount === 1 ? 'track' : 'tracks'}
+                        {t('common.trackCount', { count: playlist.trackCount })}
                       </span>
                     </span>
                   </button>
@@ -271,17 +277,24 @@ export default function PlaylistMixer({
       {/* --- 2. the window --------------------------------------------- */}
       <section className="card mix-range-card">
         <div className="card-header">
-          <h2 className="card-title">Tempo window</h2>
+          <h2 className="card-title">{t('music.mix.tempoWindow')}</h2>
           <span className="card-hint num">{describeRange(range)}</span>
         </div>
 
-        <div className="chip-row" role="group" aria-label="Tempo window presets">
+        <div
+          className="chip-row"
+          role="group"
+          aria-label={t('music.mix.presetsAria')}
+        >
           <button
             type="button"
             className="chip"
             onClick={() => setRange(rangeFromCadence(cadenceTarget))}
           >
-            Your cadence ({cadenceTarget.bpmRange[0]}–{cadenceTarget.bpmRange[1]})
+            {t('music.mix.presetCadence', {
+              low: cadenceTarget.bpmRange[0],
+              high: cadenceTarget.bpmRange[1],
+            })}
           </button>
           <button
             type="button"
@@ -294,14 +307,14 @@ export default function PlaylistMixer({
               }))
             }
           >
-            Wider (±8)
+            {t('music.mix.presetWider')}
           </button>
         </div>
 
         <div className="field-row">
           <NumberField
             id="mix-min-bpm"
-            label="Slowest (BPM)"
+            label={t('music.mix.slowest')}
             value={range.minBpm}
             min={40}
             max={240}
@@ -311,7 +324,7 @@ export default function PlaylistMixer({
           />
           <NumberField
             id="mix-max-bpm"
-            label="Fastest (BPM)"
+            label={t('music.mix.fastest')}
             value={range.maxBpm}
             min={40}
             max={240}
@@ -333,11 +346,11 @@ export default function PlaylistMixer({
             }
           />
           <span>
-            Also accept half or double tempo
+            {t('music.mix.halfDouble')}
             <span className="mix-toggle-hint">
-              An {Math.round(cadenceTarget.stepsPerMinute / 2)} BPM track is one
-              beat every two steps, which is where most music sits. Leaving this
-              off throws away most good candidates.
+              {t('music.mix.halfDoubleHint', {
+                bpm: Math.round(cadenceTarget.stepsPerMinute / 2),
+              })}
             </span>
           </span>
         </label>
@@ -346,11 +359,11 @@ export default function PlaylistMixer({
       {/* --- 3. scan and build ----------------------------------------- */}
       <section className="card mix-build">
         <div className="card-header">
-          <h2 className="card-title">Build it</h2>
+          <h2 className="card-title">{t('music.mix.build')}</h2>
         </div>
 
         {selected.size === 0 ? (
-          <p className="card-note">Pick at least one playlist to draw from.</p>
+          <p className="card-note">{t('music.mix.pickOne')}</p>
         ) : candidates === null ? (
           <>
             <button
@@ -361,8 +374,8 @@ export default function PlaylistMixer({
             >
               <Icon name="list" size={18} />
               {loadingTracks
-                ? 'Reading playlists…'
-                : `Read ${selected.size} ${selected.size === 1 ? 'playlist' : 'playlists'}`}
+                ? t('music.mix.reading')
+                : t('music.mix.readPlaylists', { count: selected.size })}
             </button>
             {tracksError && <p className="error-text mix-gap">{tracksError}</p>}
           </>
@@ -371,17 +384,23 @@ export default function PlaylistMixer({
             <div className="stat-grid mix-stats">
               <div className="mix-stat">
                 <span className="mix-stat-value num">{candidates.length}</span>
-                <span className="mix-stat-label">unique tracks</span>
+                <span className="mix-stat-label">
+                  {t('music.mix.statUnique')}
+                </span>
               </div>
               <div className="mix-stat">
                 <span className="mix-stat-value num">{rated}</span>
-                <span className="mix-stat-label">tempos known</span>
+                <span className="mix-stat-label">
+                  {t('music.mix.statKnown')}
+                </span>
               </div>
               <div className="mix-stat">
                 <span className="mix-stat-value mix-stat-value-match num">
                   {matches.length}
                 </span>
-                <span className="mix-stat-label">in the window</span>
+                <span className="mix-stat-label">
+                  {t('music.mix.statMatch')}
+                </span>
               </div>
             </div>
 
@@ -394,10 +413,13 @@ export default function PlaylistMixer({
                   />
                 </div>
                 <p className="card-note num" role="status">
-                  Checking tempo {bpm.done} of {bpm.total}…
+                  {t('music.tempo.checkingTempo', {
+                    done: bpm.done,
+                    total: bpm.total,
+                  })}
                 </p>
                 <button type="button" className="btn btn-ghost btn-block" onClick={bpm.cancel}>
-                  Stop
+                  {t('common.stop')}
                 </button>
               </>
             ) : bpm.pending > 0 ? (
@@ -408,15 +430,13 @@ export default function PlaylistMixer({
                   onClick={bpm.start}
                 >
                   <Icon name="activity" size={18} />
-                  Check tempo of {bpm.pending}{' '}
-                  {bpm.pending === 1 ? 'track' : 'tracks'}
+                  {t('music.mix.checkTempoOf', { count: bpm.pending })}
                 </button>
                 <p className="card-note">
-                  About {megabytes(bpm.pending)} MB of preview audio, once. Every
-                  result is stored on this device, so a second mix from the same
-                  playlists costs nothing.
-                  {bpm.pending > 300 &&
-                    ' That is a lot — consider fewer playlists, or start it on wifi.'}
+                  {t('music.mix.downloadNote', {
+                    size: megabytes(bpm.pending),
+                  })}
+                  {bpm.pending > 300 && ` ${t('music.mix.downloadWarning')}`}
                 </p>
               </>
             ) : null}
@@ -424,10 +444,16 @@ export default function PlaylistMixer({
             {matches.length > 0 && (
               <>
                 <p className="card-note">
-                  {matches.length} songs, {formatElapsed(matchSeconds)} of music
-                  {finishSeconds > 0 &&
-                    ` against a ${formatElapsed(finishSeconds)} race`}
-                  .
+                  {finishSeconds > 0
+                    ? t('music.mix.summaryVsRace', {
+                        count: matches.length,
+                        music: formatElapsed(matchSeconds),
+                        race: formatElapsed(finishSeconds),
+                      })
+                    : t('music.mix.summary', {
+                        count: matches.length,
+                        music: formatElapsed(matchSeconds),
+                      })}
                 </p>
 
                 <ul className="mix-preview">
@@ -449,13 +475,13 @@ export default function PlaylistMixer({
                 </ul>
                 {matches.length > 8 && (
                   <p className="card-note num">
-                    and {matches.length - 8} more
+                    {t('music.mix.andMore', { count: matches.length - 8 })}
                   </p>
                 )}
 
                 <div className="field">
                   <label className="field-label" htmlFor="mix-name">
-                    Playlist name
+                    {t('music.mix.nameLabel')}
                   </label>
                   <input
                     id="mix-name"
@@ -475,21 +501,17 @@ export default function PlaylistMixer({
                 >
                   <Icon name={creating ? 'sync' : 'plus'} size={18} />
                   {creating
-                    ? 'Creating…'
-                    : `Create playlist with ${matches.length} songs`}
+                    ? t('music.mix.creating')
+                    : t('music.mix.createButton', { count: matches.length })}
                 </button>
 
-                <p className="card-note">
-                  Created private on your Spotify account. Nothing existing is
-                  touched.
-                </p>
+                <p className="card-note">{t('music.mix.createdNote')}</p>
               </>
             )}
 
             {matches.length === 0 && bpm.status !== 'running' && rated > 0 && (
               <p className="card-note">
-                Nothing in these playlists lands in {describeRange(range)}. Try a
-                wider window, or turn on half and double tempo.
+                {t('music.mix.noMatches', { range: describeRange(range) })}
               </p>
             )}
 
@@ -499,12 +521,15 @@ export default function PlaylistMixer({
               <div className="notice mix-created">
                 <Icon name="check" size={16} className="notice-icon" />
                 <span>
-                  “{created.name}” created with {matches.length} songs.
+                  {t('music.mix.created', {
+                    name: created.name,
+                    count: matches.length,
+                  })}
                   {created.externalUrl && (
                     <>
                       {' '}
                       <a href={created.externalUrl} target="_blank" rel="noreferrer">
-                        Open in Spotify
+                        {t('music.mix.openInSpotify')}
                       </a>
                     </>
                   )}

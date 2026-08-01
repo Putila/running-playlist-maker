@@ -1,25 +1,24 @@
+import { useTranslation } from 'react-i18next';
+
 import Icon from '../ui/Icon.tsx';
 import Stat from '../ui/Stat.tsx';
 import NoteList from './NoteList.tsx';
 import { useRace } from '../../state/RaceStore.tsx';
-import { clockBeforeStart } from './fuelFormat.ts';
-
-/** Warnings that name this risk get the louder treatment. */
-const DANGER_KEYWORDS = ['hyponatra', 'hyponatre'];
-
-function isDanger(warning: string): boolean {
-  const lower = warning.toLowerCase();
-  return DANGER_KEYWORDS.some((keyword) => lower.includes(keyword));
-}
+import { formatDecimal } from '../../utils/locale.ts';
+import { HYPONATRAEMIA_WARNING_ID } from '../../utils/fueling.ts';
+import { clockBeforeStart, resolveFuelMessage } from './fuelFormat.ts';
 
 /**
  * Everything to drink, from the day before to the finish line.
  *
  * The warnings sit in the open at the bottom rather than behind a toggle: the
  * failure modes here run in both directions, and the one that lands people in a
- * medical tent is drinking too much, not too little.
+ * medical tent is drinking too much, not too little. The one that names that risk
+ * is matched by id rather than by wording, so it keeps the louder treatment in
+ * every language.
  */
 export default function HydrationPlanView() {
+  const { t } = useTranslation();
   const { fuelingPlan, setup, fuelSchedule } = useRace();
   const { hydration } = fuelingPlan;
 
@@ -36,64 +35,67 @@ export default function HydrationPlanView() {
     <div className="fuel-view">
       <section className="card fuel-stack">
         <div className="card-header">
-          <h3 className="card-title">Sweat rate</h3>
+          <h3 className="card-title">{t('fuel.sweatRate')}</h3>
           <span className="card-hint">
-            {hydration.sweatRateIsMeasured ? 'measured' : 'estimated'}
+            {hydration.sweatRateIsMeasured
+              ? t('fuel.measured')
+              : t('fuel.estimated')}
           </span>
         </div>
         <p className="fuel-big">
           <span className="fuel-big-value fuel-big-water num">
-            {hydration.estimatedSweatRateLPerH} L/h
+            {t('fuel.sweatRateValue', { rate: hydration.estimatedSweatRateLPerH })}
           </span>
           <span className="fuel-big-sub num">
-            about {hydration.estimatedSweatLossL} L across the whole race
+            {t('fuel.hydration.sweatLossSub', {
+              litres: hydration.estimatedSweatLossL,
+            })}
           </span>
         </p>
         {!hydration.sweatRateIsMeasured && (
-          <p className="card-note">
-            A weigh-in before and after one long run in similar weather beats this
-            estimate outright. Open Your details to run the numbers.
-          </p>
+          <p className="card-note">{t('fuel.hydration.unmeasuredNote')}</p>
         )}
       </section>
 
       <section className="card fuel-stack">
         <div className="card-header">
-          <h3 className="card-title">The day before</h3>
+          <h3 className="card-title">{t('fuel.hydration.dayBeforeTitle')}</h3>
         </div>
         <p className="fuel-big">
           <span className="fuel-big-value fuel-big-water num">
-            {hydration.dayBeforeFluidMl} ml
+            {t('fuel.stats.millilitres', { ml: hydration.dayBeforeFluidMl })}
           </span>
-          <span className="fuel-big-sub">
-            spread across the day, aiming for pale-yellow urine
-          </span>
+          <span className="fuel-big-sub">{t('fuel.hydration.dayBeforeSub')}</span>
         </p>
       </section>
 
       <section className="card card-flush">
         <div className="fuel-flush-header">
-          <h3 className="card-title">Race morning</h3>
+          <h3 className="card-title">{t('fuel.hydration.raceMorningTitle')}</h3>
         </div>
         <ol className="fuel-timeline">
           {hydration.preRace.map((step) => {
             const clock = clockBeforeStart(setup.raceStartTime, step.hoursBefore);
             return (
-              <li className="fuel-node fuel-node-drink" key={step.label}>
+              <li className="fuel-node fuel-node-drink" key={step.hoursBefore}>
                 <span className="fuel-node-marker" aria-hidden="true">
                   <Icon name="cup" size={14} />
                 </span>
                 <div className="fuel-node-body">
                   <div className="fuel-node-head">
-                    <span className="fuel-node-label">{step.label}</span>
+                    <span className="fuel-node-label">
+                      {resolveFuelMessage(t, step.labelMessage)}
+                    </span>
                     {clock && <span className="fuel-node-clock num">{clock}</span>}
                   </div>
                   <div className="fuel-node-meta num">
                     <span className="fuel-figure fuel-figure-water">
-                      {step.fluidMl} ml
+                      {t('fuel.stats.millilitres', { ml: step.fluidMl })}
                     </span>
                     {step.sodiumMg > 0 && (
-                      <span className="fuel-figure">{step.sodiumMg} mg sodium</span>
+                      <span className="fuel-figure">
+                        {t('fuel.schedule.sodiumFigure', { mg: step.sodiumMg })}
+                      </span>
                     )}
                   </div>
                   <NoteList notes={step.notes} dense />
@@ -106,33 +108,40 @@ export default function HydrationPlanView() {
 
       <section className="card fuel-stack">
         <div className="card-header">
-          <h3 className="card-title">During the race</h3>
+          <h3 className="card-title">{t('fuel.hydration.duringRaceTitle')}</h3>
         </div>
         <div className="stat-grid">
           <Stat
-            label="Fluid"
-            value={`${hydration.inRaceFluidMlPerHour} ml/h`}
-            sub={`ceiling ${hydration.maxFluidMlPerHour} ml/h`}
+            label={t('fuel.stats.fluid')}
+            value={t('fuel.stats.perHourFluid', {
+              ml: hydration.inRaceFluidMlPerHour,
+            })}
+            sub={t('fuel.stats.fluidCeiling', { ml: hydration.maxFluidMlPerHour })}
             tone="water"
           />
           <Stat
-            label="Sodium"
-            value={`${hydration.inRaceSodiumMgPerHour} mg/h`}
+            label={t('fuel.stats.sodium')}
+            value={t('fuel.stats.perHourSodium', {
+              mg: hydration.inRaceSodiumMgPerHour,
+            })}
             tone="water"
           />
           <Stat
-            label="Mass loss"
-            value={`${hydration.projectedBodyMassLossPct.toFixed(1)} %`}
-            sub="of body mass"
+            label={t('fuel.stats.massLoss')}
+            value={t('fuel.stats.percent', {
+              pct: formatDecimal(hydration.projectedBodyMassLossPct, 1),
+            })}
+            sub={t('fuel.stats.massLossSub')}
           />
         </div>
 
         {fluidShortfallMl > 100 && stationCount > 0 && (
           <p className="card-note">
-            The {stationCount} drinks stations on this route add up to about{' '}
-            {scheduledFluidMl} ml, roughly {fluidShortfallMl} ml short of the
-            hourly target. Nobody drinks more than about 250 ml from a cup on the
-            move, so carry a bottle if you want to close that gap.
+            {t('fuel.hydration.shortfall', {
+              count: stationCount,
+              scheduled: scheduledFluidMl,
+              shortfall: fluidShortfallMl,
+            })}
           </p>
         )}
       </section>
@@ -141,11 +150,15 @@ export default function HydrationPlanView() {
         <div className="fuel-warnings">
           {hydration.warnings.map((warning) => (
             <div
-              key={warning}
-              className={`notice ${isDanger(warning) ? 'notice-danger' : 'notice-warn'}`}
+              key={warning.id}
+              className={`notice ${
+                warning.id === HYPONATRAEMIA_WARNING_ID
+                  ? 'notice-danger'
+                  : 'notice-warn'
+              }`}
             >
               <Icon name="alert" size={18} className="notice-icon" />
-              <span>{warning}</span>
+              <span>{resolveFuelMessage(t, warning)}</span>
             </div>
           ))}
         </div>

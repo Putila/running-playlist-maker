@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+
 import Icon from '../ui/Icon.tsx';
 
 interface SpotifyLoginProps {
@@ -22,6 +24,7 @@ export default function SpotifyLogin({
   isRestoring = false,
   block = false,
 }: SpotifyLoginProps) {
+  const { t } = useTranslation();
   const blockClass = block ? ' btn-block' : '';
 
   if (isAuthenticated) {
@@ -30,10 +33,10 @@ export default function SpotifyLogin({
         type="button"
         className={`btn btn-spotify-connected${blockClass}`}
         onClick={onLogout}
-        aria-label="Disconnect Spotify"
+        aria-label={t('spotify.disconnect')}
       >
         <Icon name="spotify" size={18} />
-        Spotify connected
+        {t('music.spotify.connected')}
       </button>
     );
   }
@@ -46,7 +49,7 @@ export default function SpotifyLogin({
       disabled={isRestoring}
     >
       <Icon name="spotify" size={18} />
-      {isRestoring ? 'Checking session…' : 'Connect Spotify'}
+      {isRestoring ? t('spotify.checking') : t('spotify.connect')}
     </button>
   );
 }

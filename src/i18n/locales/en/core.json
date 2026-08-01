@@ -39,14 +39,14 @@
       "daysToGo": "{{count}} days to go",
       "tomorrow": "Tomorrow",
       "raceDay": "Race day"
-    }
+    },
+    "scanning": "Checking song tempos · {{done}} of {{total}}"
   },
   "setup": {
     "title": "Race setup",
     "raceName": "Race name",
     "raceDate": "Date",
     "startTime": "Start time",
-    "language": "Language",
     "spotify": "Spotify",
     "today": "today",
     "daysToGo_one": "{{count}} day to go",
@@ -57,6 +57,42 @@
   "spotify": {
     "connect": "Connect Spotify",
     "disconnect": "Disconnect Spotify",
-    "checking": "Checking session…"
+    "checking": "Checking session…",
+    "errors": {
+      "expired": "Your Spotify session has expired. Connect your account again.",
+      "forbidden": "Spotify refused this request. You may not have permission to change this playlist.",
+      "notFound": "Spotify could not find that. It may have been deleted.",
+      "rateLimited": "Spotify is rate limiting this app. Try again in a moment.",
+      "serverError": "Spotify is having trouble right now. Try again shortly.",
+      "unexpected": "Something went wrong talking to Spotify.",
+      "authDenied": "Spotify access was denied. Connect your account to import playlists.",
+      "authFailed": "Spotify sign-in failed. Try again.",
+      "refreshFailed": "Could not refresh your Spotify session. Connect your account again.",
+      "signInStart": "Could not start Spotify sign-in.",
+      "saveOrder": "Could not save the new order to Spotify."
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "open": "Settings",
+    "language": "Language",
+    "theme": {
+      "label": "Appearance",
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "tempoData": "Tempo data",
+    "tempoStored_one": "{{count}} track tempo stored on this device.",
+    "tempoStored_other": "{{count}} track tempos stored on this device.",
+    "tempoNone": "No tempos checked yet. The Music tab can look them up.",
+    "tempoChecking": "Checking {{done}} of {{total}}…",
+    "tempoForget": "Forget stored tempos",
+    "build": "This build",
+    "version": "Version",
+    "builtAt": "Built",
+    "hardReload": "Force reload from the server",
+    "reloading": "Reloading…",
+    "hardReloadNote": "Clears anything this browser has cached and fetches the app fresh. Use it if the version above is older than you expect."
   }
 }

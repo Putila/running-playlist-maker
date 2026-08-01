@@ -1,3 +1,5 @@
+import { Trans, useTranslation } from 'react-i18next';
+
 import Icon from '../ui/Icon.tsx';
 import { APPROX_PREVIEW_BYTES } from '../../services/bpm.ts';
 import type { BpmAnalysis } from '../../hooks/useBpmAnalysis.ts';
@@ -29,6 +31,7 @@ export default function TempoCard({
   inSyncCount,
   ratedCount,
 }: TempoCardProps) {
+  const { t } = useTranslation();
   const { status, done, total, pending, withoutIsrc, known } = analysis;
   const [oneToOneLow, oneToOneHigh] = target.bpmRange;
   const [halfLow, halfHigh] = target.halfTimeBpmRange;
@@ -38,23 +41,24 @@ export default function TempoCard({
   return (
     <section className="card tempo-card">
       <div className="card-header">
-        <h2 className="card-title">Tempo match</h2>
+        <h2 className="card-title">{t('music.tempo.title')}</h2>
         <span className="card-hint num">
-          {target.stepsPerMinute} spm target
+          {t('music.tempo.spmTarget', {
+            spm: target.stepsPerMinute,
+            unit: t('common.spm'),
+          })}
         </span>
       </div>
 
       <p className="card-note">
-        Your cadence at race pace wants music around{' '}
-        <span className="num">
-          {oneToOneLow}&ndash;{oneToOneHigh}
-        </span>{' '}
-        BPM, or{' '}
-        <span className="num">
-          {halfLow}&ndash;{halfHigh}
-        </span>{' '}
-        at half time. Each song is checked against the kilometre it actually
-        plays at, so a negative split wants faster music late.
+        <Trans
+          i18nKey="music.tempo.windowNote"
+          values={{
+            oneToOne: `${oneToOneLow}–${oneToOneHigh}`,
+            halfTime: `${halfLow}–${halfHigh}`,
+          }}
+          components={{ num: <span className="num" /> }}
+        />
       </p>
 
       {status === 'running' ? (
@@ -63,14 +67,14 @@ export default function TempoCard({
             <div className="tempo-progress-fill" style={{ width: `${percent}%` }} />
           </div>
           <p className="card-note num" role="status">
-            Checking {done} of {total}…
+            {t('music.tempo.checking', { done, total })}
           </p>
           <button
             type="button"
             className="btn btn-ghost btn-block"
             onClick={analysis.cancel}
           >
-            Stop
+            {t('common.stop')}
           </button>
         </>
       ) : (
@@ -81,7 +85,7 @@ export default function TempoCard({
                 {inSyncCount}/{ratedCount}
               </span>
               <span className="tempo-summary-label">
-                songs in sync where they play
+                {t('music.tempo.summaryLabel')}
               </span>
             </div>
           )}
@@ -93,21 +97,20 @@ export default function TempoCard({
               onClick={analysis.start}
             >
               <Icon name="activity" size={18} />
-              {known > 0 ? `Check ${pending} more` : `Find tempos (${pending} songs)`}
+              {known > 0
+                ? t('music.tempo.checkMore', { pending })
+                : t('music.tempo.findTempos', { count: pending })}
             </button>
           )}
 
           {pending > 0 && (
             <p className="card-note">
-              Most tracks have no published tempo, so it is measured from a
-              30-second preview — about {megabytes(pending)} of download the
-              first time. Results are stored on this device, so each track is
-              only ever done once.
+              {t('music.tempo.downloadNote', { size: megabytes(pending) })}
             </p>
           )}
 
           {pending === 0 && ratedCount === 0 && withoutIsrc === 0 && (
-            <p className="card-note">No songs to check yet.</p>
+            <p className="card-note">{t('music.tempo.nothingToCheck')}</p>
           )}
 
           {known > 0 && (
@@ -116,7 +119,7 @@ export default function TempoCard({
               className="btn btn-ghost btn-block btn-sm"
               onClick={analysis.forget}
             >
-              Forget stored tempos
+              {t('music.tempo.forget')}
             </button>
           )}
         </>
@@ -125,17 +128,12 @@ export default function TempoCard({
       {withoutIsrc > 0 && (
         <div className="notice">
           <Icon name="info" size={16} className="notice-icon" />
-          <span>
-            {withoutIsrc === 1
-              ? '1 song has no recording code from Spotify, so its tempo cannot be looked up.'
-              : `${withoutIsrc} songs have no recording code from Spotify, so their tempos cannot be looked up.`}
-          </span>
+          <span>{t('music.tempo.noIsrc', { count: withoutIsrc })}</span>
         </div>
       )}
 
       <p className="card-note tempo-attribution">
-        Tempo data from Deezer, measured from preview audio where none is
-        published. Estimates, not ground truth.
+        {t('music.tempo.attribution')}
       </p>
     </section>
   );

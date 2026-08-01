@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import Icon from '../ui/Icon.tsx';
 import { useRace } from '../../state/RaceStore.tsx';
@@ -16,6 +17,7 @@ import PaceSparkline from './PaceSparkline.tsx';
  * race" instead of showing a generic shape.
  */
 export default function StrategyPicker() {
+  const { t } = useTranslation();
   const { setup, setStrategyId, planningDistanceKm, elevationsPerKm } = useRace();
 
   const hasElevation = elevationsPerKm.length > 0;
@@ -43,8 +45,8 @@ export default function StrategyPicker() {
   return (
     <section className="card">
       <div className="card-header">
-        <h2 className="card-title">Strategy</h2>
-        <span className="card-hint">Taller bar = faster km</span>
+        <h2 className="card-title">{t('pace.strategy.title')}</h2>
+        <span className="card-hint">{t('pace.strategy.hint')}</span>
       </div>
 
       <ul className="pace-strategy-list">
@@ -62,8 +64,12 @@ export default function StrategyPicker() {
                   <PaceSparkline paces={profile} />
                 </span>
                 <span className="pace-strategy-text">
-                  <span className="pace-strategy-name">{strategy.name}</span>
-                  <span className="pace-strategy-desc">{strategy.description}</span>
+                  <span className="pace-strategy-name">
+                    {t(strategy.nameKey)}
+                  </span>
+                  <span className="pace-strategy-desc">
+                    {t(strategy.descriptionKey)}
+                  </span>
                 </span>
                 <span className="pace-strategy-mark">
                   {active && <Icon name="check" size={18} />}
@@ -76,7 +82,7 @@ export default function StrategyPicker() {
 
       {!hasElevation && (
         <p className="card-note pace-strategy-note">
-          Load a GPX route on the Route tab to unlock the elevation-adjusted plan.
+          {t('pace.strategy.elevationNote')}
         </p>
       )}
     </section>

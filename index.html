@@ -13,6 +13,40 @@
     />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#151a21" />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <!--
+      Resolve the theme before first paint.
+
+      index.css keys its light overrides on [data-theme='light'] so there is one
+      copy of them rather than one for the media query and another for the manual
+      override. That means the attribute has to exist before the first frame:
+      doing it in React costs one frame of the wrong theme on every cold load,
+      which on a dark phone is a white flash. Kept inline and tiny on purpose —
+      an external file would be a blocking request in the critical path.
+
+      Mirrors src/hooks/useTheme.ts; the storage key must stay in step.
+    -->
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem('mara_theme');
+          var preference =
+            stored === 'light' || stored === 'dark' || stored === 'system'
+              ? stored
+              : 'system';
+          var theme =
+            preference === 'system'
+              ? window.matchMedia &&
+                window.matchMedia('(prefers-color-scheme: light)').matches
+                ? 'light'
+                : 'dark'
+              : preference;
+          document.documentElement.dataset.theme = theme;
+          document.documentElement.style.colorScheme = theme;
+        } catch (error) {
+          document.documentElement.dataset.theme = 'dark';
+        }
+      })();
+    </script>
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />

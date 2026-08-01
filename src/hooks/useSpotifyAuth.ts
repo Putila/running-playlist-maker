@@ -10,6 +10,7 @@ import {
   TOKEN_REFRESH_MARGIN_MS,
 } from '../utils/spotify.ts';
 import type { SpotifyTokens } from '../utils/spotify.ts';
+import { spotifyErrorKey, type SpotifyErrorKey } from '../utils/spotifyErrors.ts';
 
 interface UseSpotifyAuthResult {
   token: string | null;
@@ -18,7 +19,8 @@ interface UseSpotifyAuthResult {
   login: () => void;
   handleCallback: (code: string) => Promise<void>;
   logout: () => void;
-  error: string | null;
+  /** A translation key: this hook has no translator, and the value is rendered. */
+  error: SpotifyErrorKey | null;
 }
 
 /**
@@ -50,22 +52,18 @@ function exchangeCodeOnce(code: string): Promise<SpotifyTokens> {
 }
 
 /**
- * Turn the `error` query parameter Spotify appends to the redirect into a
- * sentence worth showing. `access_denied` is the common case: the user
- * pressed "Cancel" on the consent screen.
+ * Translation key for the `error` query parameter Spotify appends to the
+ * redirect. `access_denied` is the common case: the user pressed "Cancel" on the
+ * consent screen.
+ *
+ * A key rather than a sentence, because this hook has no access to a translator
+ * and the value ends up on screen. The raw OAuth code is deliberately dropped
+ * from the message — it is opaque and not actionable — and logged instead.
  */
-function describeAuthError(code: string): string {
-  if (code === 'access_denied') {
-    return 'Spotify access was denied. Connect your account to import playlists.';
-  }
-  return `Spotify authorization failed: ${code}`;
-}
-
-/**
- * Extract a message from an unknown thrown value.
- */
-function messageOf(err: unknown, fallback: string): string {
-  return err instanceof Error && err.message ? err.message : fallback;
+function describeAuthError(code: string): SpotifyErrorKey {
+  if (code === 'access_denied') return 'spotify.errors.authDenied';
+  console.warn(`Spotify authorization failed: ${code}`);
+  return 'spotify.errors.authFailed';
 }
 
 /**
@@ -79,7 +77,7 @@ type RestorePlan =
 
 interface InitialAuthState {
   tokens: SpotifyTokens | null;
-  error: string | null;
+  error: SpotifyErrorKey | null;
   plan: RestorePlan;
   /** Strip the OAuth query parameters from the address bar. */
   cleanUrl: boolean;
@@ -180,7 +178,7 @@ export function useSpotifyAuth(): UseSpotifyAuthResult {
   );
 
   const [tokens, setTokens] = useState<SpotifyTokens | null>(initial.tokens);
-  const [error, setError] = useState<string | null>(initial.error);
+  const [error, setError] = useState<SpotifyErrorKey | null>(initial.error);
   const [isRestoring, setIsRestoring] = useState(initial.plan.kind !== 'none');
 
   // Guards state updates from a refresh that lands after unmount.
@@ -210,12 +208,11 @@ export function useSpotifyAuth(): UseSpotifyAuthResult {
         clearStoredTokens();
         if (!mountedRef.current) return;
         setTokens(null);
-        setError(
-          messageOf(
-            err,
-            'Could not refresh your Spotify session. Please log in again.',
-          ),
-        );
+        // The key is used unconditionally rather than through messageOf: the
+        // value is rendered, and preferring err.message would put English on
+        // screen in every language — which is precisely what it used to do.
+        console.warn('Spotify token refresh failed', err);
+        setError(spotifyErrorKey(err) ?? 'spotify.errors.refreshFailed');
       }
     },
     [applyTokens],
@@ -255,13 +252,12 @@ export function useSpotifyAuth(): UseSpotifyAuthResult {
         // A refresh token that no longer works must not be retried on reload.
         if (plan.kind === 'refresh') clearStoredTokens();
         if (cancelled) return;
+        console.warn('Spotify session restore failed', err);
         setError(
-          messageOf(
-            err,
-            plan.kind === 'refresh'
-              ? 'Could not refresh your Spotify session. Please log in again.'
-              : 'Spotify sign-in failed. Please try again.',
-          ),
+          spotifyErrorKey(err) ??
+            (plan.kind === 'refresh'
+              ? 'spotify.errors.refreshFailed'
+              : 'spotify.errors.authFailed'),
         );
       })
       .finally(finishRestoring);
@@ -299,7 +295,10 @@ export function useSpotifyAuth(): UseSpotifyAuthResult {
         window.location.href = url;
       })
       .catch((err: unknown) => {
-        setError(messageOf(err, 'Could not start Spotify sign-in.'));
+        // messageOf is not used here: the value is rendered, so it has to be a
+        // key rather than whatever prose the failure carried.
+        void err;
+        setError('spotify.errors.signInStart');
       });
   }, []);
 

@@ -6,6 +6,7 @@ import {
   readCachedBpm,
   type BpmResult,
 } from '../services/bpm.ts';
+import { setBpmJob, type BpmJob } from '../services/bpmProgress.ts';
 import type { Song } from '../types/index.ts';
 
 export type BpmStatus = 'idle' | 'running' | 'done';
@@ -41,7 +42,11 @@ export interface BpmAnalysis {
  * Lookups run one at a time: decoding audio is CPU-bound, and two at once on a
  * phone buys little and janks the list.
  */
-export function useBpmAnalysis(songs: Song[]): BpmAnalysis {
+export function useBpmAnalysis(
+  songs: Song[],
+  /** Named so a progress indicator elsewhere can say what is being scanned. */
+  source: BpmJob['source'] = 'playlist',
+): BpmAnalysis {
   const [results, setResults] = useState<Record<string, BpmResult | null>>({});
   const [status, setStatus] = useState<BpmStatus>('idle');
   const [done, setDone] = useState(0);
@@ -84,6 +89,9 @@ export function useBpmAnalysis(songs: Song[]): BpmAnalysis {
   useEffect(
     () => () => {
       cancelled.current = true;
+      // Unmounting mid-scan stops the queue, so the app-wide indicator must not
+      // be left showing a job that is no longer running.
+      setBpmJob(null);
     },
     [],
   );
@@ -109,26 +117,33 @@ export function useBpmAnalysis(songs: Song[]): BpmAnalysis {
     setStatus('running');
     setDone(0);
     setTotal(queue.length);
+    setBpmJob({ done: 0, total: queue.length, source });
 
     void (async () => {
+      let completed = 0;
       for (const isrc of queue) {
         if (cancelled.current) break;
         const result = await lookupBpmByIsrc(isrc);
         if (cancelled.current) break;
+        completed += 1;
         setResults((previous) => ({ ...previous, [isrc]: result }));
-        setDone((previous) => previous + 1);
+        setDone(completed);
+        setBpmJob({ done: completed, total: queue.length, source });
       }
+      setBpmJob(null);
       if (!cancelled.current) setStatus('done');
     })();
-  }, [isrcs]);
+  }, [isrcs, source]);
 
   const cancel = useCallback(() => {
     cancelled.current = true;
     setStatus('idle');
+    setBpmJob(null);
   }, []);
 
   const forget = useCallback(() => {
     cancelled.current = true;
+    setBpmJob(null);
     clearBpmCache();
     setResults({});
     setStatus('idle');

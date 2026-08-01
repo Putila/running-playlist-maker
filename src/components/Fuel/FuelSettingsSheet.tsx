@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+
 import Icon from '../ui/Icon.tsx';
 import Sheet from '../ui/Sheet.tsx';
 import NumberField from './NumberField.tsx';
@@ -20,16 +22,17 @@ export default function FuelSettingsSheet({
   onClose,
   onOpenSweatTest,
 }: FuelSettingsSheetProps) {
+  const { t } = useTranslation();
   const { fuel, updateFuel, setup, fuelingPlan } = useRace();
   const { estimatedSweatRateLPerH, sweatRateIsMeasured } = fuelingPlan.hydration;
   const startClock = clockAfter(setup.raceStartTime, 0);
 
   return (
-    <Sheet open={open} title="Your details" onClose={onClose}>
+    <Sheet open={open} title={t('fuel.yourDetails')} onClose={onClose}>
       <div className="field-row">
         <NumberField
           id="fuel-weight"
-          label="Weight (kg)"
+          label={t('fuel.settings.weight')}
           value={fuel.weightKg}
           min={35}
           max={160}
@@ -37,7 +40,7 @@ export default function FuelSettingsSheet({
         />
         <NumberField
           id="fuel-temperature"
-          label="Temperature (°C)"
+          label={t('fuel.settings.temperature')}
           value={fuel.temperatureC}
           min={-10}
           max={40}
@@ -45,16 +48,15 @@ export default function FuelSettingsSheet({
         />
       </div>
       <p className="card-note">
-        Helsinki in late August is typically 15-22 °C
-        {startClock ? `, and this race starts at ${startClock}` : ''}. Change the
-        temperature when the forecast changes: it moves your sweat rate, and with
-        it every fluid number.
+        {startClock
+          ? t('fuel.settings.temperatureNote', { clock: startClock })
+          : t('fuel.settings.temperatureNoteNoClock')}
       </p>
 
       <div className="field-row">
         <NumberField
           id="fuel-humidity"
-          label="Humidity (%)"
+          label={t('fuel.settings.humidity')}
           value={fuel.humidityPct}
           min={10}
           max={100}
@@ -62,7 +64,7 @@ export default function FuelSettingsSheet({
         />
         <NumberField
           id="fuel-serving"
-          label="Carbs per gel (g)"
+          label={t('fuel.settings.carbsPerGel')}
           value={fuel.carbGramsPerServing}
           min={10}
           max={60}
@@ -72,21 +74,20 @@ export default function FuelSettingsSheet({
 
       <NumberField
         id="fuel-sodium"
-        label="Sweat sodium (mg/L)"
+        label={t('fuel.settings.sweatSodium')}
         value={fuel.sweatSodiumMgPerL}
         min={200}
         max={2000}
         step={50}
-        hint="Most people sit near 900 mg/L. Go much higher only if you are a salty sweater who leaves white marks on a dark race top."
+        hint={t('fuel.settings.sweatSodiumHint')}
         onChange={(value) => updateFuel({ sweatSodiumMgPerL: value })}
       />
 
-      <div className="section-label">Sweat rate</div>
+      <div className="section-label">{t('fuel.sweatRate')}</div>
       <p className="card-note">
-        Using {estimatedSweatRateLPerH} L/h,{' '}
         {sweatRateIsMeasured
-          ? 'measured in your own sweat test.'
-          : 'estimated from your pace, body mass and these conditions.'}
+          ? t('fuel.settings.usingMeasured', { rate: estimatedSweatRateLPerH })
+          : t('fuel.settings.usingEstimated', { rate: estimatedSweatRateLPerH })}
       </p>
       <button
         type="button"
@@ -94,7 +95,7 @@ export default function FuelSettingsSheet({
         onClick={onOpenSweatTest}
       >
         <Icon name="droplet" size={16} />
-        Measure my sweat rate
+        {t('fuel.settings.measureSweatRate')}
       </button>
       {sweatRateIsMeasured && (
         <button
@@ -102,7 +103,7 @@ export default function FuelSettingsSheet({
           className="btn btn-ghost btn-block"
           onClick={() => updateFuel({ sweatRateLPerH: null })}
         >
-          Back to estimate
+          {t('fuel.settings.backToEstimate')}
         </button>
       )}
     </Sheet>

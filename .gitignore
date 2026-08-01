@@ -37,3 +37,6 @@ playwright-report/
 
 # Browser-automation scratch output
 .playwright-mcp/
+
+# Firebase deploy cache — machine-local, not source.
+.firebase/

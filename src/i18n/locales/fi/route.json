@@ -1,1 +1,93 @@
-{}
+{
+  "view": {
+    "label": "Reittinäkymä",
+    "map": "Kartta",
+    "routeOnly": "Reitti",
+    "linear": "Suora"
+  },
+  "stationKind": {
+    "drink": "Juomapiste",
+    "cheer": "Kannustuspaikka",
+    "startFinish": "Lähtö / maali",
+    "other": "Reittipiste"
+  },
+  "countdown": {
+    "notSet": "Kilpailun päivämäärää ei ole asetettu",
+    "yesterday": "Eilen",
+    "daysAgo_one": "{{count}} päivä sitten",
+    "daysAgo_other": "{{count}} päivää sitten"
+  },
+  "setup": {
+    "eyebrow": "Kilpailusi",
+    "untitledRace": "Seuraava kilpailusi",
+    "intro": "Aloita reitistä. Kun reitti on ladattu, vauhti, musiikki ja ravinto asettuvat sen mukaan kilometri kilometriltä.",
+    "dropTitle": "Lataa GPX-reitti",
+    "dropHint": "Napauta ja valitse tiedosto puhelimesta, tai raahaa tiedosto tähän tietokoneella",
+    "example": "Käytä Helsinki Half 2026 -reittiä",
+    "exampleLoading": "Ladataan reittiä…",
+    "reading": "Luetaan reittiä…",
+    "unreadableFile": "Tiedostoa ei voitu lukea. Kokeile toista .gpx-tiedostoa.",
+    "notGpx": "Reitin täytyy olla .gpx-tiedosto.",
+    "exampleFailed": "Helsinki Half -reittiä ei saatu ladattua. Tarkista verkkoyhteys ja yritä uudelleen.",
+    "savedTitle": "Omat reitit",
+    "emptyTitle": "Ei tallennettuja reittejä",
+    "emptyText": "Jokainen ladattu reitti säilyy tällä laitteella, joten voit palata saman reitin pariin seuraavalla kerralla.",
+    "distancePending": "Ei matkatietoa",
+    "keepAria": "Säilytä {{name}}",
+    "deleteAria": "Poista {{name}}"
+  },
+  "overview": {
+    "untitled": "Reitti",
+    "fullscreenAria": "Laajenna kartta koko näytölle",
+    "songHint": "Tuo soittolista {{tab}}-välilehdellä, niin reitti värittyy kappaleiden mukaan.",
+    "distance": "Matka",
+    "elevation": "Korkeuserot",
+    "aidStations": "Juomapisteet",
+    "withGel_one": "{{count}} jakaa geeliä",
+    "withGel_other": "{{count}} jakaa geeliä",
+    "finish": "Maaliaika",
+    "elevationTitle": "Korkeusprofiili",
+    "stationsTitle": "Juomapisteet",
+    "withDrinks_one": "{{count}} jakaa juomaa",
+    "withDrinks_other": "{{count}} jakaa juomaa",
+    "approxTitle": "Sovitettu reitin lähimpään pisteeseen",
+    "gel": "Geeli",
+    "changeRoute": "Vaihda reittiä"
+  },
+  "map": {
+    "empty": "Lataa GPX-tiedosto, niin näet reitin",
+    "kmMarker": "{{km}} km"
+  },
+  "elevation": {
+    "empty": "Tälle reitille ei ole korkeustietoja",
+    "chartAria": "Korkeusprofiili: {{min}}–{{max}} metriä {{km}} kilometrin matkalla"
+  },
+  "linear": {
+    "empty": "Lataa GPX-tiedosto, niin näet reitin suorana",
+    "blockAria": "{{song}}, esittäjä {{artist}}, {{from}}–{{to}} km",
+    "noSongs": "Kappaleita ei ole vielä sijoitettu – tuo soittolista, niin nauha täyttyy"
+  },
+  "layers": {
+    "title": "Karttatyyli",
+    "activeAria": "Karttatyyli: {{style}}",
+    "standard": {
+      "name": "Peruskartta",
+      "hint": "OpenStreetMap, kadunnimet näkyvissä"
+    },
+    "minimal": {
+      "name": "Pelkistetty",
+      "hint": "Vaalea pohjakartta, reitti pysyy pääosassa"
+    },
+    "topo": {
+      "name": "Maastokartta",
+      "hint": "Korkeuskäyrät, mäkien lukemiseen"
+    }
+  },
+  "songStrip": {
+    "title": "Kappaleet reitillä",
+    "stripAria": "Kappaleet reitin varrella soittojärjestyksessä",
+    "blockAria": "{{index}}. {{song}}, esittäjä {{artist}}, {{from}}–{{to}} km",
+    "legend": "Jokainen väri on yksi kappale, ja samat värit näkyvät reitillä kartalla. Napauta palkkia, niin näet mikä kappale on kyseessä.",
+    "uncoveredTail": "Viivoitettu loppuosa on viimeiset {{km}} km, joilla soittolista on jo loppunut."
+  }
+}

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { useRace } from '../../state/RaceStore.tsx';
+import { formatDecimal } from '../../utils/locale.ts';
 import { buildPaceBand } from '../../utils/paceCompare.ts';
 
 /**
@@ -12,6 +14,7 @@ import { buildPaceBand } from '../../utils/paceCompare.ts';
  * neighbouring rows showing the cost of drifting five seconds either way.
  */
 export default function PaceBand() {
+  const { t } = useTranslation();
   const { planningDistanceKm, avgPaceMinPerKm } = useRace();
 
   const band = useMemo(
@@ -50,9 +53,11 @@ export default function PaceBand() {
   return (
     <section className="card card-flush">
       <div className="pace-band-head">
-        <h2 className="card-title">Pace band</h2>
+        <h2 className="card-title">{t('pace.band.title')}</h2>
         <span className="card-hint num">
-          over {planningDistanceKm.toFixed(2)} km
+          {t('pace.band.over', {
+            distance: formatDecimal(planningDistanceKm, 2),
+          })}
         </span>
       </div>
 
@@ -70,7 +75,9 @@ export default function PaceBand() {
                   {row.paceLabel}
                   <span className="pace-band-unit">/km</span>
                 </span>
-                <span className="pace-band-tag">{active && 'your plan'}</span>
+                <span className="pace-band-tag">
+                  {active && t('pace.band.yourPlan')}
+                </span>
                 <span className="pace-band-finish num">{row.finishLabel}</span>
               </li>
             );

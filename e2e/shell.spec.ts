@@ -41,7 +41,7 @@ test.describe('App shell', () => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Race setup' }).click();
 
-    const name = page.getByRole('textbox', { name: 'Race', exact: true });
+    const name = page.getByRole('textbox', { name: 'Race name', exact: true });
     await name.fill('Helsinki Half 2026 with the lads');
     await page.getByRole('button', { name: 'Close' }).click();
 

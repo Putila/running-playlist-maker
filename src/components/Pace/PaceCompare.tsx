@@ -1,4 +1,5 @@
 import { useMemo, useState, type CSSProperties } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import Icon from '../ui/Icon.tsx';
 import { useRace } from '../../state/RaceStore.tsx';
@@ -15,7 +16,8 @@ type ScenarioStyle = CSSProperties & { '--pace-scenario-color'?: string };
 
 interface ScenarioSeed {
   id: string;
-  label: string;
+  /** Translation key for the scenario's name, resolved at build time. */
+  labelKey: 'pace.compare.goal' | 'pace.compare.safe' | 'pace.compare.stretch';
   /** Seconds either side of the runner's current target. */
   offsetSeconds: number;
   /**
@@ -29,21 +31,29 @@ interface ScenarioSeed {
 /** Five minutes: enough to change the race, close enough to be the same day. */
 const SCENARIO_SPREAD_SECONDS = 300;
 
+/** The same spread in whole minutes, for the note under the ladder. */
+const SCENARIO_SPREAD_MINUTES = SCENARIO_SPREAD_SECONDS / 60;
+
 /**
  * Goal is first because `compareScenarios` measures every delta against
  * `results[0]`. Reordering this array silently reparents the whole comparison.
  */
 const SCENARIO_SEEDS: ScenarioSeed[] = [
-  { id: 'goal', label: 'Goal', offsetSeconds: 0, color: 'var(--accent)' },
+  {
+    id: 'goal',
+    labelKey: 'pace.compare.goal',
+    offsetSeconds: 0,
+    color: 'var(--accent)',
+  },
   {
     id: 'safe',
-    label: 'Safe',
+    labelKey: 'pace.compare.safe',
     offsetSeconds: SCENARIO_SPREAD_SECONDS,
     color: 'var(--water)',
   },
   {
     id: 'stretch',
-    label: 'Stretch',
+    labelKey: 'pace.compare.stretch',
     offsetSeconds: -SCENARIO_SPREAD_SECONDS,
     color: 'var(--plan)',
   },
@@ -57,6 +67,7 @@ const SCENARIO_SEEDS: ScenarioSeed[] = [
  * around the new goal instead of leaving two stale alternatives behind.
  */
 export default function PaceCompare() {
+  const { t } = useTranslation();
   const {
     setup,
     setTargetTimeSeconds,
@@ -72,14 +83,14 @@ export default function PaceCompare() {
     () =>
       SCENARIO_SEEDS.map((seed, index) => ({
         id: seed.id,
-        label: seed.label,
+        label: t(seed.labelKey),
         targetTimeSeconds: clampTargetSeconds(
           setup.targetTimeSeconds + offsets[index],
         ),
         strategyId: setup.strategyId,
         color: seed.color,
       })),
-    [setup.targetTimeSeconds, setup.strategyId, offsets],
+    [setup.targetTimeSeconds, setup.strategyId, offsets, t],
   );
 
   const comparison = useMemo(
@@ -107,8 +118,8 @@ export default function PaceCompare() {
     <>
       <section className="card">
         <div className="card-header">
-          <h2 className="card-title">Scenarios</h2>
-          <span className="card-hint">Deltas vs Goal</span>
+          <h2 className="card-title">{t('pace.compare.title')}</h2>
+          <span className="card-hint">{t('pace.compare.hint')}</span>
         </div>
 
         <ul className="pace-scenarios">
@@ -133,7 +144,9 @@ export default function PaceCompare() {
                     {scenario.label}
                   </span>
                   {isFastest && (
-                    <span className="pace-scenario-badge">fastest</span>
+                    <span className="pace-scenario-badge">
+                      {t('pace.compare.fastest')}
+                    </span>
                   )}
                 </div>
 
@@ -141,7 +154,10 @@ export default function PaceCompare() {
                   <button
                     type="button"
                     className="btn"
-                    aria-label={`${scenario.label}: 15 seconds faster`}
+                    aria-label={t('pace.compare.nudgeFaster', {
+                      label: scenario.label,
+                      count: TARGET_STEP_SECONDS,
+                    })}
                     onClick={() => nudge(index, -TARGET_STEP_SECONDS)}
                   >
                     <Icon name="minus" size={18} />
@@ -157,15 +173,22 @@ export default function PaceCompare() {
                         ·
                       </span>
                       {index === 0
-                        ? 'baseline'
-                        : `${formatSignedDelta(comparison.deltasVsBaseline[index])} vs Goal`}
+                        ? t('pace.compare.baseline')
+                        : t('pace.compare.vsGoal', {
+                            delta: formatSignedDelta(
+                              comparison.deltasVsBaseline[index],
+                            ),
+                          })}
                     </span>
                   </span>
 
                   <button
                     type="button"
                     className="btn"
-                    aria-label={`${scenario.label}: 15 seconds slower`}
+                    aria-label={t('pace.compare.nudgeSlower', {
+                      label: scenario.label,
+                      count: TARGET_STEP_SECONDS,
+                    })}
                     onClick={() => nudge(index, TARGET_STEP_SECONDS)}
                   >
                     <Icon name="plus" size={18} />
@@ -178,7 +201,9 @@ export default function PaceCompare() {
                   disabled={isCurrentPlan}
                   onClick={() => setTargetTimeSeconds(scenario.targetTimeSeconds)}
                 >
-                  {isCurrentPlan ? 'This is your plan' : 'Use this as my plan'}
+                  {isCurrentPlan
+                    ? t('pace.compare.isYourPlan')
+                    : t('pace.compare.usePlan')}
                 </button>
               </li>
             );
@@ -186,9 +211,11 @@ export default function PaceCompare() {
         </ul>
 
         <p className="card-note">
-          Safe and Stretch sit five minutes either side of your target and move
-          with it. All three use your current strategy, so only the finish time
-          differs.
+          {t('pace.compare.note', {
+            safe: t('pace.compare.safe'),
+            stretch: t('pace.compare.stretch'),
+            count: SCENARIO_SPREAD_MINUTES,
+          })}
         </p>
       </section>
 

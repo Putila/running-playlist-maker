@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+
 import Icon, { type IconName } from '../ui/Icon.tsx';
 import { useRace } from '../../state/RaceStore.tsx';
 
@@ -10,7 +12,8 @@ interface InputChip {
   icon: IconName;
   value: string;
   tag?: string;
-  description: string;
+  /** Reads as a sentence on its own, because it is the whole aria-label. */
+  ariaLabel: string;
 }
 
 /**
@@ -19,6 +22,7 @@ interface InputChip {
  * forecast has moved to 27 °C, so the assumptions travel with the answers.
  */
 export default function FuelInputChips({ onOpen }: FuelInputChipsProps) {
+  const { t } = useTranslation();
   const { fuel, fuelingPlan } = useRace();
   const { estimatedSweatRateLPerH, sweatRateIsMeasured } = fuelingPlan.hydration;
 
@@ -26,29 +30,31 @@ export default function FuelInputChips({ onOpen }: FuelInputChipsProps) {
     {
       key: 'weight',
       icon: 'scale',
-      value: `${fuel.weightKg} kg`,
-      description: `Body mass ${fuel.weightKg} kilograms`,
+      value: t('fuel.chips.weightValue', { value: fuel.weightKg }),
+      ariaLabel: t('fuel.chips.weightAria', { value: fuel.weightKg }),
     },
     {
       key: 'temperature',
       icon: 'thermometer',
-      value: `${fuel.temperatureC} °C`,
-      description: `Temperature ${fuel.temperatureC} degrees celsius`,
+      value: t('fuel.chips.temperatureValue', { value: fuel.temperatureC }),
+      ariaLabel: t('fuel.chips.temperatureAria', { value: fuel.temperatureC }),
     },
     {
       key: 'humidity',
       icon: 'droplet',
-      value: `${fuel.humidityPct} %`,
-      description: `Humidity ${fuel.humidityPct} percent`,
+      value: t('fuel.chips.humidityValue', { value: fuel.humidityPct }),
+      ariaLabel: t('fuel.chips.humidityAria', { value: fuel.humidityPct }),
     },
     {
       key: 'sweat',
       icon: 'activity',
-      value: `${estimatedSweatRateLPerH} L/h`,
-      tag: sweatRateIsMeasured ? 'measured' : 'est.',
-      description: `Sweat rate ${estimatedSweatRateLPerH} litres per hour, ${
-        sweatRateIsMeasured ? 'measured' : 'estimated'
-      }`,
+      value: t('fuel.sweatRateValue', { rate: estimatedSweatRateLPerH }),
+      tag: sweatRateIsMeasured
+        ? t('fuel.chips.tagMeasured')
+        : t('fuel.chips.tagEstimated'),
+      ariaLabel: sweatRateIsMeasured
+        ? t('fuel.chips.sweatRateMeasuredAria', { value: estimatedSweatRateLPerH })
+        : t('fuel.chips.sweatRateEstimatedAria', { value: estimatedSweatRateLPerH }),
     },
   ];
 
@@ -60,7 +66,7 @@ export default function FuelInputChips({ onOpen }: FuelInputChipsProps) {
           type="button"
           className="chip fuel-chip"
           onClick={onOpen}
-          aria-label={`${chip.description}. Edit your details`}
+          aria-label={chip.ariaLabel}
         >
           <Icon name={chip.icon} size={15} />
           <span className="num">{chip.value}</span>

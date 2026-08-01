@@ -6,13 +6,17 @@ import {
   buildHydrationPlan,
   buildInRaceFuelTargets,
   buildFuelingPlan,
+  HYPONATRAEMIA_WARNING_ID,
 } from '../fueling.ts';
 import type {
   AthleteProfile,
   FoodPortion,
+  FuelMessage,
   FuelingPlanInput,
   RaceConditions,
 } from '../fueling.ts';
+import enFuel from '../../i18n/locales/en/fuel.json';
+import fiFuel from '../../i18n/locales/fi/fuel.json';
 
 const RACE_DATE = '2026-08-22'; // Helsinki Half Marathon 2026, a Saturday
 const NEUTRAL: RaceConditions = { temperatureC: 20, humidityPct: 60 };
@@ -20,6 +24,20 @@ const PROFILE_70: AthleteProfile = { weightKg: 70 };
 
 function totalCarbs(foods: FoodPortion[]): number {
   return foods.reduce((sum, food) => sum + food.carbGrams, 0);
+}
+
+/**
+ * The plan builders return message identifiers rather than sentences, so the
+ * assertions below name the advice that has to be there and, where the number
+ * carries the meaning, the values it interpolates. Rewording a warning is then a
+ * translation change rather than a test failure.
+ */
+function ids(messages: FuelMessage[]): string[] {
+  return messages.map((message) => message.id);
+}
+
+function valuesOf(messages: FuelMessage[], id: string): Record<string, unknown> | undefined {
+  return messages.find((message) => message.id === id)?.values;
 }
 
 function planInput(overrides: Partial<FuelingPlanInput> = {}): FuelingPlanInput {
@@ -270,9 +288,11 @@ describe('buildCarbLoadPlan intensity thresholds', () => {
     expect(plan.days[0].carbGramsPerKg).toBe(7); // top of the normal 5-7 g/kg range
     expect(plan.days[0].carbGrams).toBe(490);
     expect(plan.expectedWeightGainKg).toEqual([0, 0.5]);
-    expect(plan.guidance[0]).toContain('no loading protocol');
-    expect(plan.guidance.join(' ')).not.toContain('expected and desired');
-    expect(plan.days[0].notes.join(' ')).not.toContain('Expect the scale');
+    expect(plan.guidance[0].id).toBe('fuel.carbLoad.guidance.noProtocol');
+    expect(ids(plan.guidance)).not.toContain('fuel.carbLoad.guidance.scaleGain');
+    expect(ids(plan.days[0].notes)).not.toContain(
+      'fuel.carbLoad.notes.expectedScaleGain',
+    );
   });
 
   it('loads moderately for a 90 min to 3 h race', () => {
@@ -321,35 +341,31 @@ describe('buildCarbLoadPlan dates', () => {
   it('counts back from the race date as a local date', () => {
     const plan = buildCarbLoadPlan(PROFILE_70, 6300, RACE_DATE);
     expect(plan.days.map((day) => day.dateIso)).toEqual(['2026-08-20', '2026-08-21']);
-    expect(plan.days.map((day) => day.label)).toEqual([
-      'Thu 20 Aug - 2 days out',
-      'Fri 21 Aug - 1 day out',
-    ]);
+    expect(plan.days.map((day) => day.daysBefore)).toEqual([2, 1]);
   });
 
   it('crosses a month boundary', () => {
     const plan = buildCarbLoadPlan(PROFILE_70, 6300, '2026-09-01');
     expect(plan.days.map((day) => day.dateIso)).toEqual(['2026-08-30', '2026-08-31']);
-    expect(plan.days[1].label).toBe('Mon 31 Aug - 1 day out');
   });
 
   it('crosses a year boundary', () => {
     const plan = buildCarbLoadPlan(PROFILE_70, 6300, '2027-01-01');
     expect(plan.days.map((day) => day.dateIso)).toEqual(['2026-12-30', '2026-12-31']);
-    expect(plan.days[1].label).toBe('Thu 31 Dec - 1 day out');
   });
 
   it('handles a leap day', () => {
     const plan = buildCarbLoadPlan(PROFILE_70, 6300, '2028-03-01');
     expect(plan.days.map((day) => day.dateIso)).toEqual(['2028-02-28', '2028-02-29']);
-    expect(plan.days[1].label).toBe('Tue 29 Feb - 1 day out');
   });
 
   it('degrades gracefully on an unusable race date', () => {
+    // The view titles a day from dateIso plus daysBefore, so an unparseable race
+    // date has to leave the day count intact and the date empty.
     for (const bad of ['', 'not-a-date', '2026-08', '2026-13-01']) {
       const plan = buildCarbLoadPlan(PROFILE_70, 6300, bad);
       expect(plan.days.map((day) => day.dateIso)).toEqual(['', '']);
-      expect(plan.days.map((day) => day.label)).toEqual(['2 days out', '1 day out']);
+      expect(plan.days.map((day) => day.daysBefore)).toEqual([2, 1]);
     }
   });
 });
@@ -380,10 +396,11 @@ describe('buildCarbLoadPlan foods and notes', () => {
       expect(sum).toBeGreaterThan(day.carbGrams - 16);
       for (const food of day.exampleFoods) {
         expect(food.carbGrams).toBeGreaterThan(0);
-        expect(food.name.length).toBeGreaterThan(0);
-        expect(food.portion.length).toBeGreaterThan(0);
+        expect(food.servings).toBeGreaterThanOrEqual(1);
+        expect(food.name.id).toMatch(/^fuel\.foods\.\w+\.name$/);
+        expect(food.portion.id).toMatch(/^fuel\.foods\.\w+\.portion$/);
       }
-      const names = day.exampleFoods.map((food) => food.name);
+      const names = day.exampleFoods.map((food) => food.name.id);
       expect(new Set(names).size).toBe(names.length);
     }
   });
@@ -391,15 +408,22 @@ describe('buildCarbLoadPlan foods and notes', () => {
   it('keeps bulk dried fruit out of the last day and the race morning', () => {
     const plan = buildCarbLoadPlan(PROFILE_70, 3.5 * 3600, RACE_DATE);
     const lastDay = plan.days[plan.days.length - 1];
-    expect(lastDay.exampleFoods.map((food) => food.name)).not.toContain('Raisins');
-    expect(plan.raceMorning.exampleFoods.map((food) => food.name)).not.toContain('Raisins');
+    expect(lastDay.exampleFoods.map((food) => food.name.id)).not.toContain(
+      'fuel.foods.raisins.name',
+    );
+    expect(plan.raceMorning.exampleFoods.map((food) => food.name.id)).not.toContain(
+      'fuel.foods.raisins.name',
+    );
   });
 
-  it('marks multiple servings of the same food in the portion text', () => {
+  it('counts multiple servings of the same food on one row', () => {
     const plan = buildCarbLoadPlan(PROFILE_70, 3.5 * 3600, RACE_DATE);
-    const pasta = plan.days[1].exampleFoods.find((food) => food.name === 'Pasta, cooked');
+    const pasta = plan.days[1].exampleFoods.find(
+      (food) => food.name.id === 'fuel.foods.pasta.name',
+    );
     expect(pasta).toBeDefined();
-    expect(pasta?.portion).toBe('3 x 200 g cooked (about 3 dl)');
+    expect(pasta?.servings).toBe(3);
+    expect(pasta?.portion.id).toBe('fuel.foods.pasta.portion');
     expect(pasta?.carbGrams).toBe(180);
   });
 
@@ -414,23 +438,52 @@ describe('buildCarbLoadPlan foods and notes', () => {
 
   it('covers fibre, fat, protein, tapering and water weight in the guidance', () => {
     const plan = buildCarbLoadPlan(PROFILE_70, 3.5 * 3600, RACE_DATE);
-    const guidance = plan.guidance.join(' ');
-    expect(guidance).toContain('ruisleipa');
-    expect(guidance).toContain('fibre in the last 24-36 h');
-    expect(guidance).toContain('legumes');
-    expect(guidance).toContain('Keep fat low');
-    expect(guidance).toContain('1.2-1.6 g/kg');
-    expect(guidance).toContain('about 85-110 g/day'); // 1.2-1.6 g/kg for 70 kg
-    expect(guidance).toContain('Taper training volume');
-    expect(guidance).toContain('glycogen-bound water');
-    expect(guidance).toContain('10-12 g/kg/day');
+    expect(ids(plan.guidance)).toEqual([
+      'fuel.carbLoad.guidance.full',
+      'fuel.carbLoad.guidance.cutFibre',
+      'fuel.carbLoad.guidance.keepFatLow',
+      'fuel.carbLoad.guidance.protein',
+      'fuel.carbLoad.guidance.taper',
+      'fuel.carbLoad.guidance.scaleGain',
+      'fuel.carbLoad.guidance.drinkEnough',
+      'fuel.carbLoad.guidance.nothingNew',
+    ]);
+    // 10-12 g/kg/day for a full load, and 1.2-1.6 g/kg of protein for 70 kg.
+    expect(valuesOf(plan.guidance, 'fuel.carbLoad.guidance.full')).toEqual({
+      min: 10,
+      max: 12,
+    });
+    expect(valuesOf(plan.guidance, 'fuel.carbLoad.guidance.protein')).toEqual({
+      minPerKg: 1.2,
+      maxPerKg: 1.6,
+      minGrams: 85,
+      maxGrams: 110,
+    });
+    expect(valuesOf(plan.guidance, 'fuel.carbLoad.guidance.scaleGain')).toEqual({
+      low: 1,
+      high: 2,
+    });
+  });
+
+  it('states the loading days and the range for a moderate load', () => {
+    const plan = buildCarbLoadPlan(PROFILE_70, 6300, RACE_DATE);
+    expect(valuesOf(plan.guidance, 'fuel.carbLoad.guidance.moderate')).toEqual({
+      min: 7,
+      max: 10,
+      days: 2,
+    });
   });
 
   it('tells the athlete to cut fibre hard on the final day only', () => {
     const plan = buildCarbLoadPlan(PROFILE_70, 3.5 * 3600, RACE_DATE);
-    expect(plan.days[1].notes.join(' ')).toContain('Last 24 h');
-    expect(plan.days[1].notes.join(' ')).toContain('Expect the scale to be up 1-2 kg');
-    expect(plan.days[0].notes.join(' ')).toContain('Start bringing fibre down');
+    expect(ids(plan.days[1].notes)).toContain('fuel.carbLoad.notes.lastDayFibre');
+    expect(
+      valuesOf(plan.days[1].notes, 'fuel.carbLoad.notes.expectedScaleGain'),
+    ).toEqual({ low: 1, high: 2 });
+    expect(ids(plan.days[0].notes)).toContain(
+      'fuel.carbLoad.notes.startCuttingFibre',
+    );
+    expect(ids(plan.days[0].notes)).not.toContain('fuel.carbLoad.notes.lastDayFibre');
   });
 
   it('falls back to 70 kg when the profile has no usable body mass', () => {
@@ -462,12 +515,18 @@ describe('buildCarbLoadPlan race morning meal', () => {
     expect(short).toEqual(long);
   });
 
-  it('states the 1-4 g/kg range, the fibre and fat limits and the last-hour top-up', () => {
-    const notes = buildCarbLoadPlan(PROFILE_70, 6300, RACE_DATE).raceMorning.notes.join(' ');
-    expect(notes).toContain('1-4 g/kg');
-    expect(notes).toContain('1-4 h before the start');
-    expect(notes).toContain('Low fibre, low fat');
-    expect(notes).toContain('30-60 g in the last hour');
+  it('states the carbohydrate range, the fibre and fat limits and the last-hour top-up', () => {
+    const notes = buildCarbLoadPlan(PROFILE_70, 6300, RACE_DATE).raceMorning.notes;
+    expect(ids(notes)).toEqual([
+      'fuel.carbLoad.morning.range',
+      'fuel.carbLoad.morning.lowFibre',
+      'fuel.carbLoad.morning.topUp',
+      'fuel.carbLoad.morning.sipFluid',
+    ]);
+    expect(valuesOf(notes, 'fuel.carbLoad.morning.range')).toEqual({
+      gPerKg: 2,
+      hours: 3,
+    });
   });
 
   it('suggests breakfast foods that fit under the target', () => {
@@ -476,10 +535,10 @@ describe('buildCarbLoadPlan race morning meal', () => {
     expect(totalCarbs(meal.exampleFoods)).toBeLessThanOrEqual(meal.carbGrams);
     expect(totalCarbs(meal.exampleFoods)).toBeGreaterThan(meal.carbGrams - 16);
     // Nothing fatty or heavy in a pre-race breakfast.
-    const names = meal.exampleFoods.map((food) => food.name);
-    expect(names).not.toContain('Pancakes');
-    expect(names).not.toContain('Pasta, cooked');
-    expect(names).not.toContain('Boiled potatoes');
+    const names = meal.exampleFoods.map((food) => food.name.id);
+    expect(names).not.toContain('fuel.foods.pancakes.name');
+    expect(names).not.toContain('fuel.foods.pasta.name');
+    expect(names).not.toContain('fuel.foods.potatoes.name');
   });
 });
 
@@ -510,9 +569,13 @@ describe('buildHydrationPlan sweat rate source', () => {
 
   it('warns that an unmeasured sweat rate is only modelled', () => {
     const estimated = buildHydrationPlan(PROFILE_70, NEUTRAL, 6300, 5);
-    expect(estimated.warnings.join(' ')).toContain('not measured');
+    expect(ids(estimated.warnings)).toContain(
+      'fuel.hydration.warnings.sweatRateModelled',
+    );
     const measured = buildHydrationPlan({ weightKg: 70, sweatRateLPerH: 1.2 }, NEUTRAL, 6300, 5);
-    expect(measured.warnings.join(' ')).not.toContain('not measured');
+    expect(ids(measured.warnings)).not.toContain(
+      'fuel.hydration.warnings.sweatRateModelled',
+    );
   });
 });
 
@@ -549,7 +612,7 @@ describe('buildHydrationPlan in-race targets', () => {
     const sprint = buildHydrationPlan(sweaty, NEUTRAL, 40 * 60, 4);
     expect(sprint.inRaceFluidMlPerHour).toBe(300);
     expect(sprint.inRaceSodiumMgPerHour).toBe(200);
-    expect(sprint.warnings.join(' ')).toContain('no fluid deficit worth chasing');
+    expect(ids(sprint.warnings)).toContain('fuel.hydration.warnings.shortRace');
 
     // 45-75 min: a middle ceiling.
     const tenK = buildHydrationPlan(sweaty, NEUTRAL, 60 * 60, 4);
@@ -560,7 +623,7 @@ describe('buildHydrationPlan in-race targets', () => {
     const half = buildHydrationPlan(sweaty, NEUTRAL, LONG_ENOUGH_SECONDS, 4);
     expect(half.inRaceFluidMlPerHour).toBe(800);
     expect(half.inRaceSodiumMgPerHour).toBe(700); // 1.6 * 900 * 0.5 = 720, to nearest 50
-    expect(half.warnings.join(' ')).not.toContain('no fluid deficit worth chasing');
+    expect(ids(half.warnings)).not.toContain('fuel.hydration.warnings.shortRace');
   });
 
   it('always reports 800 ml/h as the hard fluid ceiling', () => {
@@ -645,6 +708,11 @@ describe('buildHydrationPlan pre-race steps', () => {
     expect(steps).toHaveLength(3);
     expect(steps.map((step) => step.hoursBefore)).toEqual([4, 2, 0.33]);
     expect(steps.map((step) => step.fluidMl)).toEqual([420, 280, 200]);
+    expect(steps.map((step) => step.labelMessage)).toEqual([
+      { id: 'fuel.hydration.step.hoursBefore', values: { hours: 4 } },
+      { id: 'fuel.hydration.step.hoursBefore', values: { hours: 2 } },
+      { id: 'fuel.hydration.step.minutesBefore', values: { minutes: 20 } },
+    ]);
   });
 
   it('attaches retention sodium to the 4 h and 2 h steps only', () => {
@@ -669,16 +737,25 @@ describe('buildHydrationPlan pre-race steps', () => {
 
   it('frames the 2 h step as conditional and stops volume 1 h out', () => {
     const steps = buildHydrationPlan(PROFILE_70, NEUTRAL, 6300, 5).preRace;
-    expect(steps[1].notes.join(' ')).toContain('Only take this');
-    expect(steps[1].notes.join(' ').toLowerCase()).toContain('urine is still dark');
-    expect(steps[1].notes.join(' ')).toContain('1 h before the start');
-    expect(steps[2].notes.join(' ')).toContain('150-250 ml');
+    expect(ids(steps[1].notes)).toEqual([
+      'fuel.hydration.notes.twoHourConditional',
+      'fuel.hydration.notes.stopVolumes',
+    ]);
+    expect(ids(steps[2].notes)).toEqual([
+      'fuel.hydration.notes.sipFinal',
+      'fuel.hydration.notes.topUpNotCatchUp',
+    ]);
   });
 
-  it('mentions pale-yellow urine as the day-before target', () => {
+  it('carries the day-before volume into the 4 h step', () => {
     const steps = buildHydrationPlan(PROFILE_70, NEUTRAL, 6300, 5).preRace;
-    expect(steps[0].notes.join(' ')).toContain('pale-yellow urine');
-    expect(steps[0].notes.join(' ')).toContain('2800 ml');
+    expect(ids(steps[0].notes)).toEqual([
+      'fuel.hydration.notes.preLoadSodium',
+      'fuel.hydration.notes.dayBeforeSpread',
+    ]);
+    expect(valuesOf(steps[0].notes, 'fuel.hydration.notes.dayBeforeSpread')).toEqual({
+      ml: 2800,
+    });
   });
 });
 
@@ -687,37 +764,41 @@ describe('buildHydrationPlan warnings', () => {
     // 1.2 L/h over 1.75 h = 2.1 L lost; 800 ml/h replaces 1.4 L; 0.7 L / 70 kg = 1.0%
     const plan = buildHydrationPlan({ weightKg: 70, sweatRateLPerH: 1.2 }, NEUTRAL, 6300, 5);
     expect(plan.projectedBodyMassLossPct).toBe(1);
-    expect(plan.warnings.join(' ')).not.toContain('above the 2% mark');
+    expect(ids(plan.warnings)).not.toContain('fuel.hydration.warnings.bodyMassLoss');
   });
 
   it('warns when the projected deficit passes 2% of body mass', () => {
     // 2.0 L/h over 3.5 h = 7 L lost; 800 ml/h replaces 2.8 L; 4.2 L / 70 kg = 6%
     const plan = buildHydrationPlan({ weightKg: 70, sweatRateLPerH: 2.0 }, NEUTRAL, 12600, 5);
     expect(plan.projectedBodyMassLossPct).toBe(6);
-    expect(plan.warnings.join(' ')).toContain('6% of body mass');
-    expect(plan.warnings.join(' ')).toContain('slightly slower');
+    expect(valuesOf(plan.warnings, 'fuel.hydration.warnings.bodyMassLoss')).toEqual({
+      pct: 6,
+      threshold: 2,
+    });
   });
 
   it('warns about hyponatraemia when the plan would out-drink the sweat losses', () => {
     // A 0.25 L/h measured rate meets the 300 ml/h floor, which is more than is lost.
     const plan = buildHydrationPlan({ weightKg: 70, sweatRateLPerH: 0.25 }, NEUTRAL, 10800, 5);
     expect(plan.projectedBodyMassLossPct).toBeLessThan(0);
-    expect(plan.warnings.join(' ')).toContain('hyponatraemia');
-    expect(plan.warnings.join(' ')).toContain('never force plain water');
+    expect(ids(plan.warnings)).toContain(HYPONATRAEMIA_WARNING_ID);
+    // The view keys the loudest styling off this exact id in every language.
+    expect(HYPONATRAEMIA_WARNING_ID).toBe('fuel.hydration.warnings.hyponatraemia');
   });
 
   it('adds a heat warning from 25 C upwards', () => {
     const warm = buildHydrationPlan(PROFILE_70, { temperatureC: 24, humidityPct: 60 }, 6300, 5);
-    expect(warm.warnings.join(' ')).not.toContain('expect to run slower');
+    expect(ids(warm.warnings)).not.toContain('fuel.hydration.warnings.heat');
     const hot = buildHydrationPlan(PROFILE_70, { temperatureC: 28, humidityPct: 60 }, 6300, 5);
-    expect(hot.warnings.join(' ')).toContain('expect to run slower');
-    expect(hot.warnings.join(' ')).toContain('28 C');
+    expect(valuesOf(hot.warnings, 'fuel.hydration.warnings.heat')).toEqual({
+      temperature: 28,
+    });
   });
 
   it('always says that drinking to thirst is a valid strategy', () => {
     for (const seconds of [0, 3600, 6300, 14400]) {
       const plan = buildHydrationPlan(PROFILE_70, NEUTRAL, seconds, 5);
-      expect(plan.warnings.join(' ')).toContain('Drinking to thirst is a valid strategy');
+      expect(ids(plan.warnings)).toContain('fuel.hydration.warnings.drinkToThirst');
     }
   });
 });
@@ -772,7 +853,10 @@ describe('buildInRaceFuelTargets totals and servings', () => {
     expect(targets.carbsPerHour).toBe(0);
     expect(targets.totalCarbGrams).toBe(0);
     expect(targets.servingCount).toBe(0);
-    expect(targets.guidance.join(' ')).toContain('nothing to gain');
+    expect(ids(targets.guidance)).toEqual([
+      'fuel.inRace.guidance.noCarbsNeeded',
+      'fuel.inRace.guidance.practise',
+    ]);
     // Fluid still matters even when carbohydrate does not.
     expect(targets.fluidMlPerHour).toBeGreaterThan(0);
   });
@@ -839,37 +923,51 @@ describe('buildInRaceFuelTargets guidance', () => {
   it('suggests a mouth rinse for a 45-75 min race', () => {
     const targets = buildInRaceFuelTargets(planInput({ raceDurationSeconds: 3600 }));
     expect(targets.carbsPerHour).toBe(15);
-    expect(targets.guidance.join(' ')).toContain('mouth rinse');
+    expect(valuesOf(targets.guidance, 'fuel.inRace.guidance.mouthRinse')).toEqual({
+      carbsPerHour: 15,
+    });
   });
 
   it('spells out the serving cadence', () => {
     const targets = buildInRaceFuelTargets(planInput({ raceDurationSeconds: 12600 }));
     // 13 servings across 210 min is one about every 16 min.
-    expect(targets.guidance.join(' ')).toContain('every 16 min');
-    expect(targets.guidance.join(' ')).toContain('13 servings of 25 g');
+    expect(valuesOf(targets.guidance, 'fuel.inRace.guidance.servings')).toEqual({
+      count: 13,
+      grams: 25,
+      interval: 16,
+    });
   });
 
   it('requires gut training and a 2:1 glucose:fructose blend above 60 g/h', () => {
     const guidance = buildInRaceFuelTargets(
       planInput({ raceDurationSeconds: 12600 }),
-    ).guidance.join(' ');
-    expect(guidance).toContain('2:1');
-    expect(guidance).toContain('trained your gut');
-    expect(guidance).toContain('long runs');
+    ).guidance;
+    expect(ids(guidance)).toContain('fuel.inRace.guidance.multipleTransportable');
+    expect(ids(guidance)).toContain('fuel.inRace.guidance.gutTraining');
+    expect(
+      valuesOf(guidance, 'fuel.inRace.guidance.multipleTransportable'),
+    ).toEqual({ limit: 60 });
+    expect(valuesOf(guidance, 'fuel.inRace.guidance.gutTraining')).toEqual({
+      limit: 60,
+    });
   });
 
   it('does not push a glucose:fructose blend at 60 g/h or below', () => {
     const guidance = buildInRaceFuelTargets(
       planInput({ raceDurationSeconds: 7200 }),
-    ).guidance.join(' ');
-    expect(guidance).not.toContain('2:1');
-    expect(guidance).toContain('60 g of carbohydrate per hour');
+    ).guidance;
+    expect(ids(guidance)).not.toContain('fuel.inRace.guidance.multipleTransportable');
+    expect(ids(guidance)).not.toContain('fuel.inRace.guidance.gutTraining');
+    expect(valuesOf(guidance, 'fuel.inRace.guidance.target')).toEqual({
+      carbsPerHour: 60,
+      total: 120,
+    });
   });
 
   it('always ends with the practise-in-training reminder', () => {
     for (const seconds of [2400, 3600, 6300, 12600]) {
       const guidance = buildInRaceFuelTargets(planInput({ raceDurationSeconds: seconds })).guidance;
-      expect(guidance[guidance.length - 1]).toContain('Nothing new on race day');
+      expect(guidance[guidance.length - 1].id).toBe('fuel.inRace.guidance.practise');
     }
   });
 });
@@ -891,10 +989,16 @@ describe('buildFuelingPlan', () => {
 
   it('carries a disclaimer about medical advice and practising in training', () => {
     const plan = buildFuelingPlan(planInput());
-    expect(plan.disclaimer).toContain('general sports-nutrition guidance');
-    expect(plan.disclaimer).toContain('rather than individual medical or dietetic advice');
-    expect(plan.disclaimer).toContain('practise every part of it in training');
-    expect(plan.disclaimer.endsWith('.')).toBe(true);
+    expect(plan.disclaimer).toEqual({ id: 'fuel.disclaimer' });
+    // The caveat itself must survive translation, so both languages are checked.
+    expect(enFuel.disclaimer).toContain('general sports-nutrition guidance');
+    expect(enFuel.disclaimer).toContain('rather than individual medical or dietetic advice');
+    expect(enFuel.disclaimer).toContain('practise every part of it in training');
+    expect(fiFuel.disclaimer).toContain('lääketieteellistä');
+    expect(fiFuel.disclaimer).toContain('ravitsemusterapeutin');
+    for (const text of [enFuel.disclaimer, fiFuel.disclaimer]) {
+      expect(text.endsWith('.')).toBe(true);
+    }
   });
 
   it('produces a coherent plan for the Helsinki Half Marathon', () => {
@@ -908,9 +1012,9 @@ describe('buildFuelingPlan', () => {
     });
 
     expect(plan.carbLoad.intensity).toBe('moderate');
-    expect(plan.carbLoad.days.map((day) => day.label)).toEqual([
-      'Thu 20 Aug - 2 days out',
-      'Fri 21 Aug - 1 day out',
+    expect(plan.carbLoad.days.map((day) => day.dateIso)).toEqual([
+      '2026-08-20',
+      '2026-08-21',
     ]);
     expect(plan.carbLoad.days.map((day) => day.carbGrams)).toEqual([505, 720]);
     expect(plan.carbLoad.raceMorning.carbGrams).toBe(145);
@@ -945,11 +1049,116 @@ describe('buildFuelingPlan', () => {
     // 1.8 L/h * 1200 mg/L * 0.5 = 1080 mg/h, rounded to the nearest 50
     expect(plan.hydration.inRaceSodiumMgPerHour).toBe(1100);
     expect(plan.hydration.projectedBodyMassLossPct).toBe(5);
-    expect(plan.hydration.warnings.join(' ')).toContain('5% of body mass');
+    expect(
+      valuesOf(plan.hydration.warnings, 'fuel.hydration.warnings.bodyMassLoss'),
+    ).toEqual({ pct: 5, threshold: 2 });
 
     expect(plan.inRace.carbsPerHour).toBe(90);
     expect(plan.inRace.totalCarbGrams).toBe(360);
     expect(plan.inRace.servingCount).toBe(12);
     expect(plan.inRace.needsMultipleTransportableCarbs).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Message coverage
+// ---------------------------------------------------------------------------
+
+/**
+ * Look an id up in one language bundle. Plural keys are stored as `foo_one` and
+ * `foo_other`, so a bare `foo` counts as present when either form exists.
+ */
+function hasKey(bundle: unknown, id: string): boolean {
+  const path = id.replace(/^fuel\./, '').split('.');
+  const last = path.pop() as string;
+  let node: unknown = bundle;
+  for (const part of path) {
+    if (typeof node !== 'object' || node === null) return false;
+    node = (node as Record<string, unknown>)[part];
+  }
+  if (typeof node !== 'object' || node === null) return false;
+  const leaf = node as Record<string, unknown>;
+  return (
+    typeof leaf[last] === 'string' ||
+    typeof leaf[`${last}_one`] === 'string' ||
+    typeof leaf[`${last}_other`] === 'string'
+  );
+}
+
+/** Every message a plan can emit, across the branches that produce them. */
+function everyMessageId(): string[] {
+  const collected: string[] = [];
+  const inputs: FuelingPlanInput[] = [
+    // Short race: no loading, no in-race carbohydrate, short-race fluid cap.
+    planInput({ raceDurationSeconds: 2400 }),
+    // 45-75 min: the mouth-rinse band.
+    planInput({ raceDurationSeconds: 3600 }),
+    // Half marathon: moderate load, no multiple-transportable carbohydrate.
+    planInput({ raceDurationSeconds: 6300 }),
+    // Hot marathon on a measured sweat rate: full load, heat and deficit warnings.
+    {
+      profile: { weightKg: 80, sweatRateLPerH: 1.8, sweatSodiumMgPerL: 1200 },
+      conditions: { temperatureC: 27, humidityPct: 70 },
+      raceDurationSeconds: 4 * 3600,
+      avgPaceMinPerKm: 5.7,
+      raceDateIso: RACE_DATE,
+      carbGramsPerServing: 30,
+    },
+    // Barely sweating over a long race: the hyponatraemia warning.
+    {
+      profile: { weightKg: 70, sweatRateLPerH: 0.25 },
+      conditions: NEUTRAL,
+      raceDurationSeconds: 10800,
+      avgPaceMinPerKm: 5,
+      raceDateIso: RACE_DATE,
+    },
+  ];
+
+  for (const input of inputs) {
+    const plan = buildFuelingPlan(input);
+    collected.push(plan.disclaimer.id);
+    collected.push(...ids(plan.carbLoad.guidance));
+    collected.push(...ids(plan.carbLoad.raceMorning.notes));
+    for (const food of plan.carbLoad.raceMorning.exampleFoods) {
+      collected.push(food.name.id, food.portion.id);
+    }
+    for (const day of plan.carbLoad.days) {
+      collected.push(...ids(day.notes));
+      for (const food of day.exampleFoods) collected.push(food.name.id, food.portion.id);
+    }
+    collected.push(...ids(plan.hydration.warnings));
+    for (const step of plan.hydration.preRace) {
+      collected.push(step.labelMessage.id, ...ids(step.notes));
+    }
+    collected.push(...ids(plan.inRace.guidance));
+  }
+
+  return [...new Set(collected)].sort();
+}
+
+describe('fuel message coverage', () => {
+  it('emits ids that exist in both English and Finnish', () => {
+    const emitted = everyMessageId();
+    // A guard on the guard: the branches below have to actually be exercised.
+    expect(emitted.length).toBeGreaterThan(40);
+    expect(emitted).toContain(HYPONATRAEMIA_WARNING_ID);
+
+    const missingEn = emitted.filter((id) => !hasKey(enFuel, id));
+    const missingFi = emitted.filter((id) => !hasKey(fiFuel, id));
+    expect(missingEn).toEqual([]);
+    expect(missingFi).toEqual([]);
+  });
+
+  it('names every food in the catalogue in both languages', () => {
+    // 16 catalogue foods, each with a name and a portion.
+    const foodKeys = Object.keys(enFuel.foods).filter((key) => key !== 'repeatedPortion');
+    expect(foodKeys).toHaveLength(16);
+    expect(Object.keys(fiFuel.foods).sort()).toEqual(Object.keys(enFuel.foods).sort());
+    for (const key of foodKeys) {
+      for (const bundle of [enFuel, fiFuel]) {
+        expect(hasKey(bundle, `fuel.foods.${key}.name`)).toBe(true);
+        expect(hasKey(bundle, `fuel.foods.${key}.portion`)).toBe(true);
+      }
+    }
   });
 });

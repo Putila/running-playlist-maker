@@ -1,9 +1,11 @@
+import { useTranslation } from 'react-i18next';
+
 import Icon, { type IconName } from '../ui/Icon.tsx';
 import { useRace } from '../../state/RaceStore.tsx';
 import { formatTotalTime } from '../../utils/pace.ts';
 import { clockAfter, formatMinutesSeconds } from '../../utils/raceDates.ts';
 import type { FuelItemKind, ScheduledFuelItem } from '../../utils/raceSchedule.ts';
-import { formatKm } from './fuelFormat.ts';
+import { formatKm, resolveFuelMessage } from './fuelFormat.ts';
 
 const KIND_ICON: Record<FuelItemKind, IconName> = {
   gel: 'zap',
@@ -21,6 +23,7 @@ const KIND_CLASS: Record<FuelItemKind, string> = {
 };
 
 function ScheduleNode({ item }: { item: ScheduledFuelItem }) {
+  const { t } = useTranslation();
   const stationName = item.station?.name ?? '';
   const hasFigures = item.carbGrams > 0 || item.fluidMl > 0 || item.sodiumMg > 0;
 
@@ -31,7 +34,7 @@ function ScheduleNode({ item }: { item: ScheduledFuelItem }) {
       </span>
       <div className="fuel-node-body">
         <div className="fuel-node-head">
-          <span className="fuel-node-label">{item.label}</span>
+          <span className="fuel-node-label">{resolveFuelMessage(t, item.label)}</span>
           {item.clockTime && (
             <span className="fuel-node-clock num">{item.clockTime}</span>
           )}
@@ -49,23 +52,27 @@ function ScheduleNode({ item }: { item: ScheduledFuelItem }) {
           <div className="fuel-figures">
             {item.carbGrams > 0 && (
               <span className="fuel-figure fuel-figure-carb num">
-                {item.carbGrams} g carbs
+                {t('fuel.schedule.carbsFigure', { grams: item.carbGrams })}
               </span>
             )}
             {item.fluidMl > 0 && (
               <span className="fuel-figure fuel-figure-water num">
-                {item.fluidMl} ml
+                {t('fuel.stats.millilitres', { ml: item.fluidMl })}
               </span>
             )}
             {item.sodiumMg > 0 && (
-              <span className="fuel-figure num">{item.sodiumMg} mg sodium</span>
+              <span className="fuel-figure num">
+                {t('fuel.schedule.sodiumFigure', { mg: item.sodiumMg })}
+              </span>
             )}
           </div>
         )}
         {/* item.detail restates the station and the quantities, which are both
             already on their own lines above. Only show it when it is adding
             something — a gel with no station attached, for instance. */}
-        {stationName === '' && <p className="fuel-node-detail">{item.detail}</p>}
+        {stationName === '' && (
+          <p className="fuel-node-detail">{resolveFuelMessage(t, item.detail)}</p>
+        )}
       </div>
     </li>
   );
@@ -77,6 +84,7 @@ function ScheduleNode({ item }: { item: ScheduledFuelItem }) {
  * so it is a plain vertical list rather than anything that needs a gesture.
  */
 export default function InRaceSchedule() {
+  const { t } = useTranslation();
   const { fuelSchedule, setup, finishSeconds, planningDistanceKm } = useRace();
 
   if (fuelSchedule.length === 0) {
@@ -84,12 +92,8 @@ export default function InRaceSchedule() {
       <section className="card">
         <div className="empty-state">
           <Icon name="cup" size={34} className="empty-state-icon" />
-          <p className="empty-state-title">Nothing to schedule yet</p>
-          <p className="empty-state-text">
-            Load your race GPX on the Route tab and set a target time. Once the
-            route is in, and especially when its drinks stations are tagged as
-            waypoints, every gel and cup gets a kilometre and a clock time.
-          </p>
+          <p className="empty-state-title">{t('fuel.schedule.emptyTitle')}</p>
+          <p className="empty-state-text">{t('fuel.schedule.emptyText')}</p>
         </div>
       </section>
     );
@@ -101,8 +105,12 @@ export default function InRaceSchedule() {
   return (
     <section className="card card-flush">
       <div className="card-header fuel-flush-header">
-        <h3 className="card-title">Schedule</h3>
-        {startClock && <span className="card-hint num">{startClock} start</span>}
+        <h3 className="card-title">{t('fuel.schedule.title')}</h3>
+        {startClock && (
+          <span className="card-hint num">
+            {t('fuel.schedule.startHint', { clock: startClock })}
+          </span>
+        )}
       </div>
       <ol className="fuel-timeline">
         <li className="fuel-node fuel-node-edge">
@@ -111,7 +119,7 @@ export default function InRaceSchedule() {
           </span>
           <div className="fuel-node-body">
             <div className="fuel-node-head">
-              <span className="fuel-node-label">Start</span>
+              <span className="fuel-node-label">{t('fuel.schedule.start')}</span>
               {startClock && (
                 <span className="fuel-node-clock num">{startClock}</span>
               )}
@@ -130,7 +138,7 @@ export default function InRaceSchedule() {
           </span>
           <div className="fuel-node-body">
             <div className="fuel-node-head">
-              <span className="fuel-node-label">Finish</span>
+              <span className="fuel-node-label">{t('fuel.schedule.finish')}</span>
               {finishClock && (
                 <span className="fuel-node-clock num">{finishClock}</span>
               )}

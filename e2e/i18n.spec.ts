@@ -15,19 +15,31 @@ test('switching to Finnish translates strings, numbers and dates', async ({ page
   // English first.
   await expect(page.getByRole('navigation')).toContainText('Route');
 
-  await page.getByRole('button', { name: 'Race setup' }).click();
+  // The switcher lives in app Settings, not race setup: language belongs to the
+  // app rather than to the event being planned.
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('tab', { name: 'Suomi' }).click();
 
   // Tab bar and the sheet itself both switch without a reload.
   await expect(page.getByRole('navigation')).toContainText('Reitti');
-  await expect(page.getByRole('dialog')).toContainText('Kilpailun tiedot');
-  // A long date formatted through Intl, not a hardcoded en-GB string.
-  await expect(page.getByRole('dialog')).toContainText('elokuuta 2026');
-  await expect(page.getByRole('dialog')).toContainText('päivää jäljellä');
-
+  await expect(page.getByRole('dialog')).toContainText('Asetukset');
   await page.getByRole('button', { name: 'Sulje' }).click();
   // Distance now uses a Finnish decimal comma.
   await expect(page.locator('.topbar-subtitle')).toContainText('21,42 km');
+
+  // A long date formatted through Intl, not a hardcoded en-GB string. Race setup
+  // is the sheet that shows it.
+  await page.getByRole('button', { name: 'Kilpailun tiedot' }).click();
+  await expect(page.getByRole('dialog')).toContainText('elokuuta 2026');
+  await expect(page.getByRole('dialog')).toContainText('päivää jäljellä');
+  await page.getByRole('button', { name: 'Sulje' }).click();
+
+  // Screens beyond the shell are translated too, including prose generated in
+  // pure logic rather than written into a component.
+  await page.getByRole('navigation').getByRole('button', { name: 'Ravinto' }).click();
+  await expect(page.locator('.fuel-timeline')).toContainText('Geeli 1/');
+  await page.getByRole('navigation').getByRole('button', { name: 'Vauhti' }).click();
+  await expect(page.getByRole('heading', { name: /askeltiheys|Askeltiheys/ })).toBeVisible();
 
   // And it survives a reload.
   await page.reload();

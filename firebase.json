@@ -19,11 +19,30 @@
         ]
       },
       {
+        "_comment": "Every HTML entry point has to be listed separately. Firebase matches these rules against the REQUEST path, not the rewrite destination, so a rule for /index.html alone does nothing for a browser asking for '/' — which then falls through to Firebase's default max-age=3600 and serves a deployed-but-stale app for up to an hour. That is exactly what happened. Verify with: curl -sI https://mara-helper.web.app/ | grep -i cache-control",
+        "source": "/",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, max-age=0, must-revalidate"
+          }
+        ]
+      },
+      {
         "source": "/index.html",
         "headers": [
           {
             "key": "Cache-Control",
-            "value": "no-cache"
+            "value": "no-cache, max-age=0, must-revalidate"
+          }
+        ]
+      },
+      {
+        "source": "/callback",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache, max-age=0, must-revalidate"
           }
         ]
       },
@@ -32,7 +51,7 @@
         "headers": [
           {
             "key": "Cache-Control",
-            "value": "no-cache"
+            "value": "no-cache, max-age=0, must-revalidate"
           }
         ]
       }

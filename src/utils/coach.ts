@@ -30,23 +30,41 @@ const PEAK_LONG_RUN_KM: Record<GoalEventType, number> = {
 // agree on how a 'YYYY-MM-DD' race date maps onto a local calendar day.
 export { parseLocalDate, toIsoDateString, addDays } from './raceDates.ts';
 
+/**
+ * The phase a training week belongs to. These are ids, not labels: the plan is
+ * generated once and then read in whichever language the app is speaking, so
+ * every week carries a key the UI resolves rather than a sentence of English.
+ */
+export type TrainingFocusId = 'base' | 'build' | 'peak' | 'taper' | 'race';
+
+/** The week's headline session, as an id resolved to text by the UI. */
+export type KeyWorkoutId =
+  | 'easyStrides'
+  | 'shortIntervals'
+  | 'tempoIntervals'
+  | 'tempoRun'
+  | 'racePaceLongRun'
+  | 'racePaceIntervals'
+  | 'sharpeningStrides'
+  | 'raceDay';
+
 function roundToSingleDecimal(value: number): number {
   return Math.round(value * 10) / 10;
 }
 
-function getKeyWorkout(focus: string, eventType: GoalEventType): string {
-  if (focus === 'Base') return 'Easy aerobic + strides';
-  if (focus === 'Build') {
-    if (eventType === '5k') return 'Short intervals';
-    if (eventType === '10k') return 'Tempo intervals';
-    return 'Tempo run';
+function getKeyWorkout(focus: TrainingFocusId, eventType: GoalEventType): KeyWorkoutId {
+  if (focus === 'base') return 'easyStrides';
+  if (focus === 'build') {
+    if (eventType === '5k') return 'shortIntervals';
+    if (eventType === '10k') return 'tempoIntervals';
+    return 'tempoRun';
   }
-  if (focus === 'Peak') {
-    if (eventType === 'marathon') return 'Race-pace long run';
-    return 'Race-pace intervals';
+  if (focus === 'peak') {
+    if (eventType === 'marathon') return 'racePaceLongRun';
+    return 'racePaceIntervals';
   }
-  if (focus === 'Taper') return 'Sharpening strides';
-  return 'Race day';
+  if (focus === 'taper') return 'sharpeningStrides';
+  return 'raceDay';
 }
 
 export function generateTrainingPlan(input: CoachInput, startDate = new Date()): TrainingPlan {
@@ -81,29 +99,29 @@ export function generateTrainingPlan(input: CoachInput, startDate = new Date()):
     const weekEnd = addDays(weekStart, 6);
     let totalKm = peakWeeklyKm;
     let longRunKm = peakLongRunKm;
-    let focus = 'Build';
+    let focus: TrainingFocusId = 'build';
 
     if (weekIndex === raceWeekIndex) {
       totalKm = peakWeeklyKm * 0.4;
       longRunKm = eventDistance;
-      focus = 'Race';
+      focus = 'race';
     } else if (weekIndex >= raceWeekIndex - taperWeeks) {
       const taperIndex = weekIndex - (raceWeekIndex - taperWeeks);
       const taperFraction = taperWeeks === 1 ? 0.6 : taperIndex === 0 ? 0.75 : 0.6;
       totalKm = peakWeeklyKm * taperFraction;
       longRunKm = peakLongRunKm * (taperWeeks === 1 ? 0.7 : taperIndex === 0 ? 0.8 : 0.6);
-      focus = 'Taper';
+      focus = 'taper';
     } else {
       const buildProgress = buildWeeks <= 1 ? 1 : weekIndex / buildWeeks;
       totalKm = input.weeklyMileageKm + (peakWeeklyKm - input.weeklyMileageKm) * buildProgress;
       longRunKm = input.longRunKm + (peakLongRunKm - input.longRunKm) * buildProgress;
-      focus = buildProgress < 0.35 ? 'Base' : buildProgress < 0.7 ? 'Build' : 'Peak';
+      focus = buildProgress < 0.35 ? 'base' : buildProgress < 0.7 ? 'build' : 'peak';
     }
 
     totalKm = roundToSingleDecimal(totalKm);
     longRunKm = roundToSingleDecimal(longRunKm);
 
-    if (focus !== 'Race') {
+    if (focus !== 'race') {
       longRunKm = Math.min(longRunKm, roundToSingleDecimal(totalKm * 0.6));
     } else {
       totalKm = Math.max(totalKm, longRunKm);

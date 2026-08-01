@@ -1,1 +1,257 @@
-{}
+{
+  "disclaimer": "Tämä on yleistä urheiluravitsemuksen ohjeistusta, ei henkilökohtaista lääketieteellistä tai ravitsemusterapeutin neuvoa. Pidä sitä lähtökohtana ja harjoittele jokainen kohta lenkeillä ennen kilpailupäivää.",
+  "yourDetails": "Omat tiedot",
+  "tapToChange": "muuta napauttamalla",
+  "viewAriaLabel": "Ravintonäkymä",
+  "views": {
+    "inRace": "Kilpailussa",
+    "carbLoad": "Tankkaus",
+    "hydration": "Nesteytys"
+  },
+  "sweatRate": "Hikoilunopeus",
+  "sweatRateValue": "{{rate, number}} L/h",
+  "measured": "mitattu",
+  "estimated": "arvioitu",
+  "stats": {
+    "carbs": "Hiilarit",
+    "fluid": "Neste",
+    "sodium": "Natrium",
+    "gels": "Geelit",
+    "gelsSub": "× {{grams}} g",
+    "totalCarbs": "Hiilarit yhteensä",
+    "totalFluid": "Neste yhteensä",
+    "massLoss": "Painonlasku",
+    "massLossSub": "kehon painosta",
+    "fluidCeiling": "yläraja {{ml}} ml/h",
+    "perHourFluid": "{{ml}} ml/h",
+    "perHourCarbs": "{{grams}} g/h",
+    "perHourSodium": "{{mg}} mg/h",
+    "grams": "{{grams}} g",
+    "millilitres": "{{ml}} ml",
+    "percent": "{{pct}} %"
+  },
+  "chips": {
+    "weightAria": "Paino {{value, number}} kilogrammaa. Muokkaa omia tietoja.",
+    "temperatureAria": "Lämpötila {{value, number}} celsiusastetta. Muokkaa omia tietoja.",
+    "humidityAria": "Ilmankosteus {{value, number}} prosenttia. Muokkaa omia tietoja.",
+    "sweatRateMeasuredAria": "Hikoilunopeus {{value, number}} litraa tunnissa, mitattu. Muokkaa omia tietoja.",
+    "sweatRateEstimatedAria": "Hikoilunopeus {{value, number}} litraa tunnissa, arvioitu. Muokkaa omia tietoja.",
+    "weightValue": "{{value, number}} kg",
+    "temperatureValue": "{{value, number}} °C",
+    "humidityValue": "{{value, number}} %",
+    "tagMeasured": "mitattu",
+    "tagEstimated": "arvio"
+  },
+  "settings": {
+    "weight": "Paino (kg)",
+    "temperature": "Lämpötila (°C)",
+    "humidity": "Ilmankosteus (%)",
+    "carbsPerGel": "Hiilarit per geeli (g)",
+    "sweatSodium": "Hien natrium (mg/L)",
+    "sweatSodiumHint": "Useimmilla luku on lähellä 900 mg/L. Nosta selvästi korkeammalle vain, jos hikoilet suolaisesti ja jätät valkoisia jälkiä tummaan kilpailupaitaan.",
+    "temperatureNote": "Helsingissä on elokuun lopulla tyypillisesti 15-22 °C, ja tämä kilpailu alkaa klo {{clock}}. Vaihda lämpötilaa, kun ennuste muuttuu: se muuttaa hikoilunopeuttasi ja sen mukana kaikkia nestemääriä.",
+    "temperatureNoteNoClock": "Helsingissä on elokuun lopulla tyypillisesti 15-22 °C. Vaihda lämpötilaa, kun ennuste muuttuu: se muuttaa hikoilunopeuttasi ja sen mukana kaikkia nestemääriä.",
+    "usingMeasured": "Käytössä {{rate, number}} L/h, mitattu omassa hikoilutestissäsi.",
+    "usingEstimated": "Käytössä {{rate, number}} L/h, arvioitu vauhtisi, painosi ja näiden olosuhteiden perusteella.",
+    "measureSweatRate": "Mittaa hikoilunopeutesi",
+    "backToEstimate": "Takaisin arvioon"
+  },
+  "sweatTest": {
+    "title": "Mittaa hikoilunopeutesi",
+    "intro": "Punnitse itsesi alasti heti ennen kilpailuvauhdilla juostua lenkkiä ja heti sen jälkeen, mieluiten kilpailupäivän kaltaisessa säässä. Kirjaa jokainen millilitra, jonka juot lenkin aikana, ja lenkin kesto.",
+    "weightBefore": "Paino ennen (kg)",
+    "weightBeforePlaceholder": "72,4",
+    "weightAfter": "Paino jälkeen (kg)",
+    "weightAfterPlaceholder": "71,1",
+    "fluidDrunk": "Juotu neste (ml)",
+    "fluidDrunkPlaceholder": "500",
+    "urine": "Virtsa, valinnainen (ml)",
+    "urinePlaceholder": "0",
+    "duration": "Kesto (min)",
+    "durationPlaceholder": "90",
+    "resultTitle": "Hikoilunopeutesi",
+    "fillIn": "Täytä molemmat painot ja kesto, niin näet luvun.",
+    "over": "{{minutes}} minuutin lenkin aikana",
+    "useValue": "Käytä tätä arvoa"
+  },
+  "inRace": {
+    "multipleCarbsNotice": "Yli 60 g/h yksi sokeri ei imeydy riittävän nopeasti. Käytä valmisteita, joissa glukoosia ja fruktoosia on suhteessa noin 2:1, ja mene tähän määrään vain, jos olet harjoittanut vatsaasi siihen pitkillä lenkeillä.",
+    "noStationsWithRoute": "Tällä reitillä ei ole juomapisteitä merkittynä reittipisteiksi, joten alla olevat geelit on jaettu pelkän ajan mukaan. Lisää juomapisteet GPX-tiedostoon, niin ne osuvat oikeisiin vesikuppeihin.",
+    "noRoute": "Reittiä ei ole ladattu, joten alla olevat geelit on jaettu ajan mukaan puolimaratonin matkalle. Lataa kilpailun GPX Reitti-välilehdellä, niin ne osuvat oikeille juomapisteille.",
+    "guidance": {
+      "noCarbsNeeded": "Alle 45 minuutin kilpailussa hiilihydraatista ei ole matkan aikana hyötyä. Vesi janon mukaan riittää.",
+      "mouthRinse": "45-75 minuutin kilpailussa riittää suun huuhtominen hiilihydraattijuomalla tai pari kulausta urheilujuomaa; noin {{carbsPerHour}} g/h on aivan tarpeeksi.",
+      "target": "Tavoittele {{carbsPerHour}} g hiilihydraattia tunnissa, eli noin {{total}} g koko kilpailun aikana.",
+      "servings_one": "Varaa {{count}} annos, {{grams}} g, otettavaksi noin {{interval}} minuutin kohdalla. Ota lisäksi yksi varalle: geeli tipahtaa helposti kädestä, eikä ylimääräinen paina mitään.",
+      "servings_other": "Varaa {{count}} annosta, {{grams}} g kukin, noin {{interval}} minuutin välein. Ota lisäksi yksi varalle: geeli tipahtaa helposti kädestä, eikä ylimääräinen paina mitään.",
+      "drinkCounts": "Juoman hiilihydraatit lasketaan mukaan kokonaismäärään: 500 ml 6-prosenttista urheilujuomaa on noin 30 g.",
+      "startEarly": "Aloita ajoissa, ensimmäisten 20-30 minuutin aikana, äläkä odota, kunnes olo on tyhjä. Imeytyminen vie aikaa, jota ei myöhemmin ole.",
+      "gelsWithWater": "Ota geelit parin vesikulauksen kanssa mieluummin kuin väkevän juoman kanssa, niin hiilihydraattien kokonaispitoisuus pysyy siedettävänä.",
+      "multipleTransportable": "Yli {{limit}} g/h tarvitset useampaa kuljetettavaa hiilihydraattia: glukoosin ja fruktoosin seosta suhteessa noin 2:1, koska pelkän glukoosin kuljetus kylläistyy lähellä tuota määrää.",
+      "gutTraining": "Mene yli {{limit}} g/h vain, jos olet harjoittanut vatsaasi siihen. Harjoittele juuri ne valmisteet ja ajoitukset pitkillä lenkeillä.",
+      "practise": "Harjoittele suunnitelma etukäteen. Kilpailupäivänä ei mitään uutta."
+    }
+  },
+  "schedule": {
+    "title": "Aikataulu",
+    "startHint": "lähtö klo {{clock}}",
+    "start": "Lähtö",
+    "finish": "Maali",
+    "carbsFigure": "{{grams}} g hiilareita",
+    "sodiumFigure": "{{mg}} mg natriumia",
+    "emptyTitle": "Ei vielä mitään aikataulutettavaa",
+    "emptyText": "Lataa kilpailun GPX Reitti-välilehdellä ja aseta tavoiteaika. Kun reitti on paikallaan – ja varsinkin, kun sen juomapisteet on merkitty reittipisteiksi – jokainen geeli ja kuppi saa kilometrin ja kellonajan.",
+    "gelLabel": "Geeli {{index}}/{{total}}",
+    "drinkLabel": "Juoma {{index}}/{{total}}",
+    "gelAtStation": "{{station}} — {{grams}} g hiilareita, ota veden kanssa",
+    "gelCarried": "Ota omasta mukana — {{grams}} g hiilareita",
+    "drink": "{{station}} — {{ml}} ml",
+    "drinkWithSodium": "{{station}} — {{ml}} ml, {{sodium}} mg natriumia"
+  },
+  "hydration": {
+    "sweatLossSub": "noin {{litres, number}} L koko kilpailun aikana",
+    "unmeasuredNote": "Punnitus ennen ja jälkeen yhtä pitkää lenkkiä samanlaisessa säässä voittaa tämän arvion mennen tullen. Avaa Omat tiedot ja laske luvut.",
+    "dayBeforeTitle": "Edellinen päivä",
+    "dayBeforeSub": "jaettuna koko päivälle, tavoitteena vaaleankeltainen virtsa",
+    "raceMorningTitle": "Kilpailun aamu",
+    "duringRaceTitle": "Kilpailun aikana",
+    "shortfall_one": "Reitin {{count}} juomapiste antaa yhteensä noin {{scheduled}} ml, eli noin {{shortfall}} ml vähemmän kuin tuntitavoite. Kukaan ei juo kupista liikkeellä yli 250 ml, joten ota pullo mukaan, jos haluat kuroa eron kiinni.",
+    "shortfall_other": "Reitin {{count}} juomapistettä antavat yhteensä noin {{scheduled}} ml, eli noin {{shortfall}} ml vähemmän kuin tuntitavoite. Kukaan ei juo kupista liikkeellä yli 250 ml, joten ota pullo mukaan, jos haluat kuroa eron kiinni.",
+    "step": {
+      "hoursBefore": "{{hours}} h ennen lähtöä",
+      "minutesBefore": "{{minutes}} min ennen lähtöä"
+    },
+    "notes": {
+      "preLoadSodium": "5-7 ml/kg suolaisen ruoan tai elektrolyyttijuoman kanssa; natrium saa nesteen pysymään kehossa sen sijaan, että se menisi läpi.",
+      "dayBeforeSpread": "Jaa myös noin {{ml}} ml edelliselle päivälle, ja tavoittele vaaleankeltaista – ei kirkasta – virtsaa.",
+      "twoHourConditional": "Ota tämä 3-5 ml/kg lisäannos vain, jos virtsasi on vielä tummaa.",
+      "stopVolumes": "Lopeta suuret nestemäärät noin tuntia ennen lähtöä, jotta rakko ehtii tyhjentyä.",
+      "sipFinal": "Siemaile 150-250 ml, älä juo sitä kerralla.",
+      "topUpNotCatchUp": "Tämä on täydennys, ei tilaisuus korvata koko päivän liian vähäistä juomista."
+    },
+    "warnings": {
+      "shortRace": "Näin lyhyessä kilpailussa ei synny nestevajetta, jota kannattaisi jahdata. Juo janon mukaan; pari kulausta riittää, ja täysi vatsa haittaa enemmän kuin hyödyttää.",
+      "bodyMassLoss": "Ennustettu nestevaje on noin {{pct, number}} % kehon painosta, eli yli {{threshold}} %:n rajan, jonka jälkeen vauhti ja lämmönsieto alkavat kärsiä. Juo joka juomapisteellä vaihteluvälin ylälaidan verran tai varaudu juoksemaan hieman hitaammin.",
+      "hyponatraemia": "Suunniteltu nestemäärä ylittää arvioidut hikoiluhäviösi. Jos juot enemmän kuin menetät, riskinä on hyponatremia, joten älä koskaan pakota pelkkää vettä sisään; palaa janon mukaan juomiseen ja pidä natriumia juomassa.",
+      "heat": "{{temperature, number}} °C:ssa varaudu siihen, että vauhti jää tavoitteesta. Juo vaihteluvälin ylälaidan verran, käytä kylmiä juomia ja kaada vettä pään ja niskan päälle sen sijaan, että juot ylimäärin.",
+      "sweatRateModelled": "Tämä hikoilunopeus on mallinnettu vauhdistasi, painostasi ja sääennusteesta, ei mitattu. Punnitus ennen ja jälkeen pitkää lenkkiä vastaavissa oloissa antaa selvästi paremman luvun.",
+      "drinkToThirst": "Janon mukaan juominen on sinänsä toimiva strategia: nämä määrät ovat suunnittelun yläraja, eivät kiintiö, joka pitää täyttää."
+    }
+  },
+  "carbLoad": {
+    "headline": {
+      "none": "Näin lyhyt kilpailu ei vaadi tankkausta",
+      "moderate": "Kohtalainen hiilihydraattitankkaus",
+      "full": "Täysi hiilihydraattitankkaus"
+    },
+    "weightGainNote": "Odota vaa'an näyttävän {{low, number}}–{{high, number}} kg enemmän kilpailun aamuna. Se on glykogeeniä ja sen mukana varastoitunutta vettä, ei rasvaa.",
+    "dayTitleWithDate_one": "{{date}} · {{count}} päivä lähtöön",
+    "dayTitleWithDate_other": "{{date}} · {{count}} päivää lähtöön",
+    "dayTitle_one": "{{count}} päivä lähtöön",
+    "dayTitle_other": "{{count}} päivää lähtöön",
+    "carbsPerKg": "{{perKg, number}} g/kg hiilihydraattia",
+    "raceMorningTitle": "Kilpailun aamu, {{hours}} h ennen",
+    "howToLoad": "Näin tankkaat",
+    "notes": {
+      "noLoadNeeded": "Alle 90 minuutin kilpailu ei vaadi hiilihydraattitankkausta; tavallinen hiilihydraattipainotteinen päivä, {{min}}-{{max}} g/kg, riittää.",
+      "firstLoadingDay": "Ensimmäinen tankkauspäivä: nosta hiilihydraatit vaihteluvälin {{min}}-{{max}} g/kg alalaitaan ja pidä harjoittelu lyhyenä kevyenä lenkkinä tai vapaapäivänä.",
+      "loadingContinues": "Tankkaus jatkuu kohti vaihteluvälin {{min}}-{{max}} g/kg ylälaitaa.",
+      "spreadOverMeals": "Jaa tämä 4-6 ruokailuun ja välipalaan; kolmeen ateriaan sitä ei saa mahtumaan.",
+      "liquidCarbs": "Käytä nestemäisiä hiilihydraatteja (mehu, urheilujuoma, maltodekstriini), jos kiinteän ruoan määrä alkaa tuntua epämukavalta.",
+      "lastDayFibre": "Viimeiset 24 h: vähennä kuitua reilusti, pidä rasva vähissä ja syö viimeinen iso ateria alkuillasta.",
+      "expectedScaleGain": "Vaaka näyttää huomenna todennäköisesti {{low, number}}-{{high, number}} kg enemmän. Se on glykogeeniä ja siihen sitoutunutta vettä, ja juuri se on tarkoitus.",
+      "startCuttingFibre": "Aloita kuidun vähentäminen tänään, niin viimeinen päivä on vatsalle helpompi."
+    },
+    "guidance": {
+      "noProtocol": "Alle 90 minuutin kilpailu: ei tankkausprotokollaa. Syö tavallinen hiilihydraattipainotteinen päivä {{min}}-{{max}} g/kg ja jätä ylimääräinen vesipaino väliin.",
+      "moderate": "90 minuutista 3 tuntiin kestävä kilpailu: tankkaa {{min}}-{{max}} g/kg/vrk viimeiset {{days}} päivää.",
+      "full": "Yli 3 tuntia kestävä kilpailu: tankkaa {{min}}-{{max}} g/kg/vrk viimeisten 36-48 h ajan.",
+      "cutFibre": "Vähennä kuitua viimeisten 24-36 h aikana: jätä pois ruisleipä ja muut täysjyväleivät, palkokasvit, isot salaatit ja raa'at kasvikset isoina annoksina, vaikka ne muuten ovatkin se terveellinen valinta.",
+      "keepFatLow": "Pidä rasva vähissä näillä aterioilla. Se täyttää, hidastaa mahan tyhjenemistä ja syrjäyttää hiilihydraattia.",
+      "protein": "Pidä proteiini maltillisena, {{minPerKg, number}}-{{maxPerKg, number}} g/kg (noin {{minGrams}}-{{maxGrams}} g/vrk), niin lihakset säilyvät eikä hiilihydraatti jää syrjään.",
+      "taper": "Kevennä harjoittelun määrää näiden päivien aikana. Tankkaus toimii vain, jos et polta juuri varastoimaasi glykogeeniä.",
+      "scaleGain": "{{low, number}}-{{high, number}} kg nousu vaa'alla on odotettua ja toivottua: se on glykogeeniin sitoutunutta vettä, ei rasvaa.",
+      "drinkEnough": "Juo niin, että virtsa pysyy vaaleankeltaisena. Glykogeenin varastointi vaatii vettä.",
+      "nothingNew": "Syö vain ruokia, joita olet syönyt ennen pitkää lenkkiä. Tankkauspäivät eivät ole hetki kokeilla jotain uutta."
+    },
+    "morning": {
+      "range": "1-4 g/kg hiilihydraattia 1-4 h ennen lähtöä; tämä suunnitelma käyttää {{gPerKg}} g/kg {{hours}} h ennen lähtöä.",
+      "lowFibre": "Vähän kuitua, vähän rasvaa, eikä mitään mitä et ole syönyt ennen pitkää lenkkiä.",
+      "topUp": "Halutessasi täydennä vielä 30-60 g viimeisen tunnin aikana: urheilujuoma, banaani tai geeli.",
+      "sipFluid": "Siemaile nestettä tasaisesti ja lopeta suuremmat määrät noin tuntia ennen lähtöä."
+    }
+  },
+  "foodList": {
+    "show_one": "Näytä esimerkkiruoka ({{count}})",
+    "show_other": "Näytä esimerkkiruoat ({{count}})",
+    "hide": "Piilota esimerkkiruoat",
+    "carbGrams": "{{grams}} g"
+  },
+  "foods": {
+    "repeatedPortion": "{{servings}} × {{portion}}",
+    "pasta": {
+      "name": "Pasta, keitettynä",
+      "portion": "200 g keitettynä (noin 3 dl)"
+    },
+    "whiteRice": {
+      "name": "Valkoinen riisi, keitettynä",
+      "portion": "200 g keitettynä (noin 2,5 dl)"
+    },
+    "potatoes": {
+      "name": "Keitetyt perunat",
+      "portion": "300 g (noin 3 keskikokoista)"
+    },
+    "ricePudding": {
+      "name": "Riisipuuro",
+      "portion": "300 g (noin 3 dl)"
+    },
+    "bagel": {
+      "name": "Bagel",
+      "portion": "1 maustamaton bagel (90 g)"
+    },
+    "cornflakes": {
+      "name": "Maissihiutaleet",
+      "portion": "50 g kuivana (noin 3 dl)"
+    },
+    "pancakes": {
+      "name": "Pannukakut",
+      "portion": "2 pannukakkua (noin 120 g)"
+    },
+    "whiteBread": {
+      "name": "Vaalea leipä",
+      "portion": "2 viipaletta (60 g)"
+    },
+    "banana": {
+      "name": "Banaani",
+      "portion": "1 keskikokoinen (120 g kuorittuna)"
+    },
+    "orangeJuice": {
+      "name": "Appelsiinimehu",
+      "portion": "2,5 dl"
+    },
+    "jam": {
+      "name": "Hillo",
+      "portion": "2 rkl (40 g)"
+    },
+    "riceCakes": {
+      "name": "Riisikakut",
+      "portion": "3 kakkua (noin 27 g)"
+    },
+    "honey": {
+      "name": "Hunaja",
+      "portion": "1 rkl (20 g)"
+    },
+    "raisins": {
+      "name": "Rusinat",
+      "portion": "40 g (noin 0,5 dl)"
+    },
+    "sportsDrink": {
+      "name": "Urheilujuoma",
+      "portion": "5 dl 6-prosenttista juomaa"
+    },
+    "maltodextrinDrink": {
+      "name": "Maltodekstriinijuoma",
+      "portion": "5 dl vettä ja 60 g maltodekstriinijauhetta"
+    }
+  }
+}

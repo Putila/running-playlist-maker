@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import Icon from '../ui/Icon.tsx';
 import { fetchPlaylistTracks, fetchUserPlaylists } from '../../utils/spotify.ts';
+import { translateSpotifyError } from '../../utils/spotifyErrors.ts';
 import type { Song, SpotifyPlaylist } from '../../types/index.ts';
 
 interface PlaylistBrowserProps {
@@ -18,14 +20,6 @@ interface PlaylistBrowserProps {
 const FILTER_THRESHOLD = 8;
 
 /**
- * Read a user-facing sentence out of a thrown value. `SpotifyApiError` already
- * carries one, and it extends Error, so one check covers both.
- */
-function messageOf(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message ? error.message : fallback;
-}
-
-/**
  * The account's playlists as a tappable list. A phone has no room for a grid of
  * cover-art cards, so this is a vertical list of thumb-sized rows instead, with
  * a filter because a Spotify library is routinely hundreds of playlists long.
@@ -34,6 +28,7 @@ export default function PlaylistBrowser({
   token,
   onSelectPlaylist,
 }: PlaylistBrowserProps) {
+  const { t } = useTranslation();
   const [playlists, setPlaylists] = useState<SpotifyPlaylist[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -53,7 +48,7 @@ export default function PlaylistBrowser({
       })
       .catch((cause: unknown) => {
         if (!cancelled) {
-          setError(messageOf(cause, 'Could not load your Spotify playlists.'));
+          setError(translateSpotifyError(t, cause, 'music.errors.loadPlaylists'));
         }
       })
       .finally(() => {
@@ -63,7 +58,7 @@ export default function PlaylistBrowser({
     return () => {
       cancelled = true;
     };
-  }, [token, reloadCount]);
+  }, [token, reloadCount, t]);
 
   const handleSelect = useCallback(
     async (playlist: SpotifyPlaylist) => {
@@ -75,19 +70,17 @@ export default function PlaylistBrowser({
           // An empty playlist would leave this screen on show with no
           // explanation, because the app decides what to render from the
           // track count.
-          setError(
-            `"${playlist.name}" has no playable tracks. Pick a playlist with songs in it.`,
-          );
+          setError(t('music.errors.emptyPlaylist', { name: playlist.name }));
           return;
         }
         onSelectPlaylist(songs, playlist.id, playlist.name);
       } catch (cause: unknown) {
-        setError(messageOf(cause, 'Could not load that playlist.'));
+        setError(translateSpotifyError(t, cause, 'music.errors.loadPlaylist'));
       } finally {
         setOpeningId(null);
       }
     },
-    [token, onSelectPlaylist],
+    [token, onSelectPlaylist, t],
   );
 
   const filtered = useMemo(() => {
@@ -101,20 +94,20 @@ export default function PlaylistBrowser({
   return (
     <section className="card">
       <div className="card-header">
-        <h2 className="card-title">Your playlists</h2>
+        <h2 className="card-title">{t('music.browser.title')}</h2>
         {playlists.length > 0 && (
           <span className="card-hint num">
             {filtered.length === playlists.length
               ? playlists.length
-              : `${filtered.length} of ${playlists.length}`}
+              : t('music.browser.filteredCount', {
+                  shown: filtered.length,
+                  total: playlists.length,
+                })}
           </span>
         )}
       </div>
 
-      <p className="card-note pl-note">
-        Pick the playlist you plan to run to. You can reorder it here and save
-        the new order back to Spotify.
-      </p>
+      <p className="card-note pl-note">{t('music.browser.note')}</p>
 
       {playlists.length >= FILTER_THRESHOLD && (
         <input
@@ -122,12 +115,14 @@ export default function PlaylistBrowser({
           type="search"
           value={filter}
           onChange={(event) => setFilter(event.target.value)}
-          placeholder="Filter playlists"
-          aria-label="Filter playlists by name"
+          placeholder={t('music.filterPlaylists')}
+          aria-label={t('music.filterPlaylistsAria')}
         />
       )}
 
-      {loading && <p className="spinner-text">Loading your playlists…</p>}
+      {loading && (
+        <p className="spinner-text">{t('music.loadingPlaylists')}</p>
+      )}
 
       {error && (
         <>
@@ -138,7 +133,7 @@ export default function PlaylistBrowser({
             onClick={() => setReloadCount((count) => count + 1)}
           >
             <Icon name="sync" size={16} />
-            Try again
+            {t('common.tryAgain')}
           </button>
         </>
       )}
@@ -146,17 +141,17 @@ export default function PlaylistBrowser({
       {!loading && !error && playlists.length === 0 && (
         <div className="empty-state">
           <Icon name="music" size={32} className="empty-state-icon" />
-          <p className="empty-state-title">No playlists yet</p>
-          <p className="empty-state-text">
-            Make a playlist in Spotify, then come back and pull it in here.
-          </p>
+          <p className="empty-state-title">{t('music.browser.emptyTitle')}</p>
+          <p className="empty-state-text">{t('music.browser.emptyText')}</p>
         </div>
       )}
 
       {!loading && playlists.length > 0 && filtered.length === 0 && (
         <div className="empty-state">
-          <p className="empty-state-title">Nothing matches “{filter.trim()}”</p>
-          <p className="empty-state-text">Try a shorter piece of the name.</p>
+          <p className="empty-state-title">
+            {t('music.browser.noMatchTitle', { query: filter.trim() })}
+          </p>
+          <p className="empty-state-text">{t('music.browser.noMatchText')}</p>
         </div>
       )}
 
@@ -194,8 +189,10 @@ export default function PlaylistBrowser({
                     <span className="pl-name truncate">{playlist.name}</span>
                     <span className="pl-count num">
                       {busy
-                        ? 'Loading tracks…'
-                        : `${playlist.trackCount} ${playlist.trackCount === 1 ? 'track' : 'tracks'}`}
+                        ? t('music.browser.loadingTracks')
+                        : t('common.trackCount', {
+                            count: playlist.trackCount,
+                          })}
                     </span>
                   </span>
                   <Icon name="chevronRight" size={18} className="pl-chevron" />

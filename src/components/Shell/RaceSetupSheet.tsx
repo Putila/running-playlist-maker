@@ -2,31 +2,21 @@ import { useTranslation } from 'react-i18next';
 
 import Sheet from '../ui/Sheet.tsx';
 import Icon from '../ui/Icon.tsx';
-import Segmented, { type SegmentedOption } from '../ui/Segmented.tsx';
 import { useRace } from '../../state/RaceStore.tsx';
 import { daysUntil, formatLongDate } from '../../utils/raceDates.ts';
-import {
-  LANGUAGE_NAMES,
-  SUPPORTED_LANGUAGES,
-  activeLanguage,
-  changeLanguage,
-  type Language,
-} from '../../i18n/index.ts';
 
 interface RaceSetupSheetProps {
   open: boolean;
   onClose: () => void;
 }
 
-/** Each language named in itself, so it is readable whichever one is active. */
-const LANGUAGE_OPTIONS: SegmentedOption<Language>[] = SUPPORTED_LANGUAGES.map(
-  (language) => ({ value: language, label: LANGUAGE_NAMES[language] }),
-);
-
 /**
- * Race identity, language and account settings: what race, when it starts, which
- * language the app speaks and which Spotify account the playlists come from.
- * Everything here is persisted.
+ * Race identity and account: what race, when it starts, and which Spotify
+ * account the playlists come from. Everything here is persisted.
+ *
+ * App-level preferences (language, appearance, which build is running) live in
+ * SettingsSheet instead — those belong to the app rather than to the event being
+ * planned, and mixing the two made the language switcher hard to find.
  */
 export default function RaceSetupSheet({ open, onClose }: RaceSetupSheetProps) {
   const { t } = useTranslation();
@@ -103,14 +93,6 @@ export default function RaceSetupSheet({ open, onClose }: RaceSetupSheetProps) {
         {t('setup.startTimeNote')}
       </p>
 
-      <div className="section-label">{t('setup.language')}</div>
-      <Segmented
-        options={LANGUAGE_OPTIONS}
-        value={activeLanguage()}
-        onChange={changeLanguage}
-        ariaLabel={t('setup.language')}
-      />
-
       <div className="section-label">{t('setup.spotify')}</div>
       {isAuthenticated ? (
         <button
@@ -132,7 +114,7 @@ export default function RaceSetupSheet({ open, onClose }: RaceSetupSheetProps) {
           {isRestoringAuth ? t('spotify.checking') : t('spotify.connect')}
         </button>
       )}
-      {authError && <div className="error-text">{authError}</div>}
+      {authError && <div className="error-text">{t(authError)}</div>}
       <p className="card-note">{t('setup.privacyNote')}</p>
     </Sheet>
   );

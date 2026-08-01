@@ -1,1 +1,154 @@
-{}
+{
+  "view": {
+    "ariaLabel": "Pace view",
+    "plan": "Plan",
+    "compare": "Compare"
+  },
+  "stepper": {
+    "targetFaster_one": "{{count}} second faster",
+    "targetFaster_other": "{{count}} seconds faster",
+    "targetSlower_one": "{{count}} second slower",
+    "targetSlower_other": "{{count}} seconds slower",
+    "paceFaster_one": "{{count}} second per km faster",
+    "paceFaster_other": "{{count}} seconds per km faster",
+    "paceSlower_one": "{{count}} second per km slower",
+    "paceSlower_other": "{{count}} seconds per km slower"
+  },
+  "stat": {
+    "finish": "Finish",
+    "onTarget": "on target",
+    "vsTarget": "{{delta}} vs target"
+  },
+  "plan": {
+    "targetFinish": "target finish",
+    "presetsLabel": "Finish time presets",
+    "tapNote_one": "Each tap moves {{count}} second and rebuilds every split from your strategy.",
+    "tapNote_other": "Each tap moves {{count}} seconds and rebuilds every split from your strategy.",
+    "avgPace": "Avg pace",
+    "distance": "Distance",
+    "yourRoute": "Your route",
+    "halfDefault": "Half marathon default"
+  },
+  "strategy": {
+    "title": "Strategy",
+    "hint": "Taller bar = faster km",
+    "elevationNote": "Load a GPX route on the Route tab to unlock the elevation-adjusted plan."
+  },
+  "strategies": {
+    "even": {
+      "name": "Even Split",
+      "description": "Uniform pace for every kilometer"
+    },
+    "negative": {
+      "name": "Negative Split",
+      "description": "First half slower, second half faster"
+    },
+    "progressive": {
+      "name": "Progressive Build",
+      "description": "Start slow, gradually speed up throughout"
+    },
+    "conservative": {
+      "name": "Conservative Start",
+      "description": "Easy first third, on-pace middle, fast finish"
+    },
+    "elevation": {
+      "name": "Elevation Adjusted",
+      "description": "Adjusts pace based on uphill/downhill profile"
+    }
+  },
+  "cadence": {
+    "title": "Cadence & music tempo",
+    "stepsPerMinute": "steps per minute",
+    "atPace": "at {{pace}}/km",
+    "oneBeatPerStep": "One beat per step",
+    "oneBeatPerTwoSteps": "One beat per two steps",
+    "mostMusicHint": "where most music sits",
+    "measuredNote": "Fitted to your measured {{steps}} {{unit}} at {{pace}}/km.",
+    "estimatedNote": "Estimated from your height ({{height}} cm). The height adjustment is a rule of thumb — if your watch reports your cadence, entering it is strictly better.",
+    "caveat": "Running to the beat mainly makes the effort feel easier and helps hold a rhythm. The evidence that it makes you faster is weak, so treat this as comfort, not free speed.",
+    "settings": {
+      "title": "Cadence",
+      "sourceLabel": "Where the cadence target comes from",
+      "fromHeight": "From height",
+      "fromWatch": "From my watch",
+      "heightLabel": "Height (cm)",
+      "heightNote": "Taller runners take longer steps and turn over more slowly at the same speed. This correction is a rule of thumb rather than a published figure, so it is only a starting point — a reading off your watch replaces it entirely.",
+      "measuredLabel": "Cadence (steps per minute)",
+      "measuredHint": "Your watch's average cadence, not stride rate. If it reports around 85, double it.",
+      "measuredAtPace": "pace it was measured at",
+      "fitNote": "The whole plan is fitted from this one point, so it is worth getting the pace right. Your race pace is currently <pace>{{pace}}</pace>/km."
+    }
+  },
+  "splits": {
+    "title": "Splits",
+    "hint": "Tap a km to adjust",
+    "columnKm": "km",
+    "columnPace": "pace",
+    "columnElapsed": "elapsed",
+    "rowLabel": "Kilometer {{marker}}, {{pace}} per km. Adjust.",
+    "emptyTitle": "No splits yet",
+    "emptyText": "Set a target finish time to build a kilometer-by-kilometer plan."
+  },
+  "split": {
+    "title": "Kilometer {{marker}}",
+    "titleFallback": "Kilometer",
+    "titleFinal": "Final {{meters}} m",
+    "paceUnit": "pace per km",
+    "thisKm": "This km",
+    "elapsedAt": "Elapsed at",
+    "note": "Slowing one kilometer moves the finish time rather than stealing the seconds back somewhere else. Reset rebuilds every split from your chosen strategy.",
+    "reset": "Reset to strategy"
+  },
+  "flat": {
+    "title": "Same pace every km",
+    "unit": "min per km",
+    "preview": "{{km}} km at {{pace}} = {{time}}",
+    "apply": "Apply to every km",
+    "note": "Overrides the strategy profile and leaves your target time untouched, so the finish above is what you would actually run."
+  },
+  "compare": {
+    "title": "Scenarios",
+    "hint": "Deltas vs Goal",
+    "goal": "Goal",
+    "safe": "Safe",
+    "stretch": "Stretch",
+    "fastest": "fastest",
+    "baseline": "baseline",
+    "vsGoal": "{{delta}} vs Goal",
+    "nudgeFaster_one": "{{label}}: {{count}} second faster",
+    "nudgeFaster_other": "{{label}}: {{count}} seconds faster",
+    "nudgeSlower_one": "{{label}}: {{count}} second slower",
+    "nudgeSlower_other": "{{label}}: {{count}} seconds slower",
+    "isYourPlan": "This is your plan",
+    "usePlan": "Use this as my plan",
+    "note_one": "{{safe}} and {{stretch}} sit {{count}} minute either side of your target and move with it. All three use your current strategy, so only the finish time differs.",
+    "note_other": "{{safe}} and {{stretch}} sit {{count}} minutes either side of your target and move with it. All three use your current strategy, so only the finish time differs."
+  },
+  "diverge": {
+    "title": "Ahead of / behind Goal",
+    "scale": "scale ±{{time}}",
+    "ahead": "ahead",
+    "behind": "behind",
+    "chartLabel": "Cumulative time ahead of or behind the goal scenario",
+    "zeroLine": "zero line",
+    "empty": "Adjust a scenario to see where the plans pull apart."
+  },
+  "band": {
+    "title": "Pace band",
+    "over": "over {{distance}} km",
+    "yourPlan": "your plan"
+  },
+  "equivalent": {
+    "title": "Equivalent races",
+    "columnDistance": "Distance",
+    "columnTime": "Time",
+    "columnPace": "Pace",
+    "yourRace": "your race",
+    "race5k": "5K",
+    "race10k": "10K",
+    "half": "Half marathon",
+    "marathon": "Marathon",
+    "distanceKm": "{{distance}} km",
+    "note": "Riegel-formula estimates from the same fitness on a similar course, not goals in themselves."
+  }
+}

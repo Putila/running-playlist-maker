@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import Segmented, { type SegmentedOption } from '../ui/Segmented.tsx';
 import Stat from '../ui/Stat.tsx';
@@ -9,17 +10,13 @@ import TrainingPlanView, { type TrainingDefaults } from '../Coach/TrainingPlanVi
 
 import { useRace } from '../../state/RaceStore.tsx';
 import { formatPace, formatTotalTime } from '../../utils/pace.ts';
+import { formatDecimal, formatInteger } from '../../utils/locale.ts';
 import { addDays, clockAfter, daysUntil, isValidIsoDate, toIsoDateString } from '../../utils/raceDates.ts';
 import type { GoalEventType } from '../../types/index.ts';
 
 import './PlanScreen.css';
 
 type PlanView = 'race' | 'training';
-
-const VIEW_OPTIONS: SegmentedOption<PlanView>[] = [
-  { value: 'race', label: 'Race day', icon: 'flag' },
-  { value: 'training', label: 'Training', icon: 'calendar' },
-];
 
 /** Fallback training block when the race date is missing or already gone. */
 const FALLBACK_BLOCK_DAYS = 12 * 7;
@@ -42,6 +39,7 @@ function eventTypeForDistance(distanceKm: number): GoalEventType {
  * numbers into this screen, so it is the one place the plan is readable whole.
  */
 export default function PlanScreen() {
+  const { t } = useTranslation();
   const {
     setup,
     finishSeconds,
@@ -59,6 +57,14 @@ export default function PlanScreen() {
   } = useRace();
 
   const [view, setView] = useState<PlanView>('race');
+
+  const viewOptions = useMemo<SegmentedOption<PlanView>[]>(
+    () => [
+      { value: 'race', label: t('plan.raceDay'), icon: 'flag' },
+      { value: 'training', label: t('plan.view.training'), icon: 'calendar' },
+    ],
+    [t],
+  );
 
   const totalMeters = hasRoute ? totalDistanceMeters : planningDistanceKm * 1000;
   const finishClock = clockAfter(setup.raceStartTime, finishSeconds);
@@ -80,10 +86,10 @@ export default function PlanScreen() {
   return (
     <div className="plan-screen">
       <Segmented
-        options={VIEW_OPTIONS}
+        options={viewOptions}
         value={view}
         onChange={setView}
-        ariaLabel="Plan view"
+        ariaLabel={t('plan.view.ariaLabel')}
       />
 
       {view === 'race' ? (
@@ -97,43 +103,66 @@ export default function PlanScreen() {
 
           <section className="plan-section">
             <p className="section-label">
-              <span>Key numbers</span>
-              <span className="num">{setup.raceStartTime} start</span>
+              <span>{t('plan.keyNumbers.title')}</span>
+              <span className="num">
+                {t('plan.keyNumbers.startAt', { time: setup.raceStartTime })}
+              </span>
             </p>
             <div className="stat-grid">
               <Stat
-                label="Distance"
-                value={`${planningDistanceKm.toFixed(2)} km`}
-                sub={hasRoute ? 'from your route' : 'half marathon'}
+                label={t('plan.keyNumbers.distance')}
+                value={`${formatDecimal(planningDistanceKm, 2)} km`}
+                sub={
+                  hasRoute
+                    ? t('plan.keyNumbers.fromRoute')
+                    : t('plan.keyNumbers.halfMarathon')
+                }
               />
               <Stat
-                label="Finish"
+                label={t('plan.keyNumbers.finish')}
                 value={formatTotalTime(finishSeconds)}
-                sub={finishClock ? `at ${finishClock}` : undefined}
+                sub={
+                  finishClock
+                    ? t('plan.keyNumbers.finishClock', { clock: finishClock })
+                    : undefined
+                }
                 tone="accent"
               />
-              <Stat label="Avg pace" value={`${formatPace(avgPaceMinPerKm)}/km`} />
               <Stat
-                label="Carbs"
-                value={`${inRace.totalCarbGrams} g`}
-                sub={`${inRace.carbsPerHour} g/h`}
+                label={t('plan.keyNumbers.avgPace')}
+                value={`${formatPace(avgPaceMinPerKm)}/km`}
+              />
+              <Stat
+                label={t('plan.keyNumbers.carbs')}
+                value={`${formatInteger(inRace.totalCarbGrams)} g`}
+                sub={t('plan.keyNumbers.carbsPerHour', {
+                  grams: formatInteger(inRace.carbsPerHour),
+                })}
                 tone="carb"
               />
               <Stat
-                label="Fluid"
-                value={`${inRace.totalFluidMl} ml`}
-                sub={`${inRace.fluidMlPerHour} ml/h`}
+                label={t('plan.keyNumbers.fluid')}
+                value={`${formatInteger(inRace.totalFluidMl)} ml`}
+                sub={t('plan.keyNumbers.fluidPerHour', {
+                  ml: formatInteger(inRace.fluidMlPerHour),
+                })}
                 tone="water"
               />
               <Stat
-                label="Gels"
-                value={String(inRace.servingCount)}
-                sub={`${inRace.carbGramsPerServing} g each`}
+                label={t('plan.keyNumbers.gels')}
+                value={formatInteger(inRace.servingCount)}
+                sub={t('plan.keyNumbers.gramsEach', {
+                  grams: formatInteger(inRace.carbGramsPerServing),
+                })}
               />
               <Stat
-                label="Songs"
-                value={String(songs.length)}
-                sub={songs.length > 0 ? 'in playlist' : 'none yet'}
+                label={t('plan.keyNumbers.songs')}
+                value={formatInteger(songs.length)}
+                sub={
+                  songs.length > 0
+                    ? t('plan.keyNumbers.inPlaylist')
+                    : t('plan.keyNumbers.noSongs')
+                }
               />
             </div>
           </section>

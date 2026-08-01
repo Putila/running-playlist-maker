@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import Stepper from '../ui/Stepper.tsx';
 import { useRace } from '../../state/RaceStore.tsx';
@@ -20,6 +21,7 @@ const MAX_PACE_MIN_PER_KM = 15;
  * been nudged, so it can never drift out of date behind a changed target.
  */
 export default function FlatPaceCard() {
+  const { t } = useTranslation();
   const { avgPaceMinPerKm, setAllPaces, planningDistanceKm, paces } = useRace();
   const [nudgedPace, setNudgedPace] = useState<number | null>(null);
 
@@ -41,30 +43,35 @@ export default function FlatPaceCard() {
   return (
     <section className="card">
       <div className="card-header">
-        <h2 className="card-title">Same pace every km</h2>
+        <h2 className="card-title">{t('pace.flat.title')}</h2>
       </div>
 
       <Stepper
         display={formatPace(pace)}
-        unit="min per km"
+        unit={t('pace.flat.unit')}
         onDecrement={() => nudge(-PACE_STEP_SECONDS)}
         onIncrement={() => nudge(PACE_STEP_SECONDS)}
-        decrementLabel={`${PACE_STEP_SECONDS} seconds per km faster`}
-        incrementLabel={`${PACE_STEP_SECONDS} seconds per km slower`}
+        decrementLabel={t('pace.stepper.paceFaster', {
+          count: PACE_STEP_SECONDS,
+        })}
+        incrementLabel={t('pace.stepper.paceSlower', {
+          count: PACE_STEP_SECONDS,
+        })}
       />
 
       <p className="pace-flat-preview num">
-        {paces.length} km at {formatPace(pace)} = {formatTotalTime(finishSeconds)}
+        {t('pace.flat.preview', {
+          km: paces.length,
+          pace: formatPace(pace),
+          time: formatTotalTime(finishSeconds),
+        })}
       </p>
 
       <button type="button" className="btn btn-primary btn-block" onClick={apply}>
-        Apply to every km
+        {t('pace.flat.apply')}
       </button>
 
-      <p className="card-note pace-flat-note">
-        Overrides the strategy profile and leaves your target time untouched, so
-        the finish above is what you would actually run.
-      </p>
+      <p className="card-note pace-flat-note">{t('pace.flat.note')}</p>
     </section>
   );
 }
