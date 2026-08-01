@@ -201,6 +201,43 @@ describe('fetchUserPlaylists', () => {
 // ---------------------------------------------------------------------------
 
 describe('fetchPlaylistTracks', () => {
+  it('captures the ISRC when the track object carries one', async () => {
+    vi.mocked(globalThis.fetch).mockResolvedValueOnce(
+      mockFetchResponse({
+        items: [
+          {
+            track: {
+              id: 't1',
+              name: 'Sandstorm',
+              uri: 'spotify:track:t1',
+              artists: [{ name: 'Darude' }],
+              album: { images: [] },
+              duration_ms: 225_000,
+              external_ids: { isrc: 'FIFIN0000001' },
+            },
+          },
+          {
+            // No external_ids at all: the field is optional on purpose.
+            track: {
+              id: 't2',
+              name: 'Unknown Origin',
+              uri: 'spotify:track:t2',
+              artists: [{ name: 'Nobody' }],
+              album: { images: [] },
+              duration_ms: 180_000,
+            },
+          },
+        ],
+        next: null,
+      }),
+    );
+
+    const songs = await fetchPlaylistTracks('test-token', 'playlist-id');
+
+    expect(songs[0].isrc).toBe('FIFIN0000001');
+    expect(songs[1].isrc).toBeUndefined();
+  });
+
   it('maps response items to Song objects', async () => {
     const mockResponse = {
       items: [
@@ -485,6 +522,29 @@ describe('reorderPlaylistOnSpotify', () => {
 // ---------------------------------------------------------------------------
 
 describe('searchTracks', () => {
+  it('captures the ISRC from search results too', async () => {
+    vi.mocked(globalThis.fetch).mockResolvedValueOnce(
+      mockFetchResponse({
+        tracks: {
+          items: [
+            {
+              id: 's1',
+              name: 'Titanium',
+              uri: 'spotify:track:s1',
+              artists: [{ name: 'David Guetta' }],
+              album: { images: [] },
+              duration_ms: 245_000,
+              external_ids: { isrc: 'GBUM71107485' },
+            },
+          ],
+        },
+      }),
+    );
+
+    const songs = await searchTracks('test-token', 'titanium');
+    expect(songs[0].isrc).toBe('GBUM71107485');
+  });
+
   it('sends correct query parameters and maps results', async () => {
     const mockResponse = {
       tracks: {

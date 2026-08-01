@@ -504,6 +504,8 @@ interface SpotifyTrackItem {
     artists: { name: string }[];
     album: { images: { url: string }[] };
     duration_ms: number;
+    /** Present on full track objects, which the items endpoint returns. */
+    external_ids?: { isrc?: string };
   } | null;
 }
 
@@ -591,6 +593,7 @@ export async function fetchPlaylistTracks(
         albumArt: item.track.album.images?.[0]?.url ?? '',
         durationMs: item.track.duration_ms,
         uri: item.track.uri,
+        isrc: item.track.external_ids?.isrc,
       });
     }
 
@@ -647,6 +650,7 @@ interface SpotifySearchResponse {
       artists: { name: string }[];
       album: { images: { url: string }[] };
       duration_ms: number;
+      external_ids?: { isrc?: string };
     }[];
   };
 }
@@ -681,5 +685,6 @@ export async function searchTracks(
     albumArt: item.album.images?.[0]?.url ?? '',
     durationMs: item.duration_ms,
     uri: item.uri,
+    isrc: item.external_ids?.isrc,
   }));
 }

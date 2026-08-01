@@ -16,15 +16,16 @@ It answers four questions:
   the day before to the finish, and an in-race gel and drink schedule pinned to
   the real drinking stations on your route.
 - **What am I listening to?** Import a Spotify playlist and see which song is
-  playing at which kilometre — and whether it runs out before the finish.
+  playing at which kilometre, whether it runs out before the finish, and whether
+  its tempo matches your cadence where it plays.
 
 ## The five tabs
 
 | Tab | What it holds |
 | --- | --- |
 | **Route** | GPX upload, saved routes, map / route-only / linear views, elevation, aid stations with arrival clock times |
-| **Pace** | Target-finish stepper, presets, five pacing strategies, per-kilometre splits, and a Compare view with scenarios, a divergence chart, a pace band and Riegel equivalents |
-| **Music** | Spotify playlist import, coverage against race duration, tap-to-reorder running order, search, save back to Spotify |
+| **Pace** | Target-finish stepper, presets, five pacing strategies, per-kilometre splits, target cadence and the BPM windows that match it, and a Compare view with scenarios, a divergence chart, a pace band and Riegel equivalents |
+| **Music** | Spotify playlist import, coverage against race duration, tap-to-reorder running order, per-song tempo matching, search, save back to Spotify |
 | **Fuel** | Hourly carb/fluid/sodium targets, the race schedule on the actual stations, 3-day carb loading, pre-race and in-race hydration |
 | **Plan** | Countdown, key numbers, one unified race timeline merging fuel + stations + songs, a derived race-day checklist, and a week-by-week training plan |
 
@@ -92,6 +93,48 @@ firebase deploy --only hosting
 project. Hashed assets are cached for a year; `index.html` is not cached, so a
 deploy is picked up immediately.
 
+## A note on tempo matching
+
+Songs are checked against your **step rate** — every footfall, both legs,
+typically 150-190/min — not stride rate, which is half that. Two ratios are
+offered: one beat per step, and one beat per two steps, which is where most music
+sits. Anything else feels wrong to run to.
+
+Two honest caveats the app also states on screen:
+
+- Running to the beat mainly lowers *perceived* effort and helps hold a rhythm.
+  The evidence that it makes you faster is weak.
+- The step rate is estimated from your height unless you measure it. The height
+  coefficient is a rule of thumb, not a published regression, so if your watch
+  reports cadence, entering it under Pace → Cadence → Adjust is strictly better.
+
+### Where tempo comes from
+
+Spotify's `audio-features` endpoint (the one that returned `tempo`) was
+deprecated in November 2024 and returns 403 for any app created since — the
+reference page still documents the field, which is misleading. So:
+
+1. Spotify still supplies `external_ids.isrc`, embedded in track data the app
+   already fetches, at no extra request.
+2. That ISRC is looked up on Deezer, which publishes a tempo for roughly a sixth
+   of tracks.
+3. For the rest, the 30-second preview is downloaded and the tempo measured in
+   the browser with `web-audio-beat-detector`.
+
+Measured accuracy on a 20-track sample: 19 within ±2 BPM. No backend, no API key
+and no cost, but three things to know:
+
+- **It is behind a button on purpose.** A preview is about 0.5 MB, so a 40-track
+  playlist is roughly 19 MB. Results are cached in this browser permanently, so
+  each track is only ever measured once.
+- **Deezer is reached by JSONP**, which means executing what their server returns
+  as script. Fine among friends; it is the one reason to add a proxy later.
+- **Deezer's API terms have not been reviewed.** Read them before this goes
+  public.
+
+Nothing Spotify supplies is cached beyond immediate use — only the ISRC leaves
+Spotify, and an ISRC is an industry identifier rather than Spotify's data.
+
 ## A note on the nutrition numbers
 
 The fuelling and hydration guidance follows mainstream ACSM / Jeukendrup
@@ -117,7 +160,11 @@ src/
     paceCompare.ts   scenarios, pace band, Riegel predictions
     pacingStrategies.ts, pace.ts, timing.ts, geo.ts, gpx.ts, coach.ts
     raceDates.ts     local-date and race-clock helpers
+    cadence.ts       pace + height -> step rate -> matching BPM windows
+    songColors.ts    the one palette shared by map, strip and legend
     spotify.ts       PKCE auth, token refresh, 429 backoff, typed errors
+  services/
+    bpm.ts           ISRC -> Deezer -> published tempo or measured from preview
   state/RaceStore.tsx   single source of truth for the whole plan
   components/
     Shell/           header, bottom tab bar / side rail, race setup sheet
@@ -134,4 +181,5 @@ mode work without a second set of rules.
 ## Docs
 
 - [`docs/v1.1-plan.md`](docs/v1.1-plan.md), [`docs/v2.0-plan.md`](docs/v2.0-plan.md) — earlier plans
-- [`docs/bpm-cadence-plan.md`](docs/bpm-cadence-plan.md) — proposed BPM / cadence matching feature
+- [`docs/bpm-cadence-plan.md`](docs/bpm-cadence-plan.md) — research behind BPM / cadence matching
+- [`docs/next-steps.md`](docs/next-steps.md) — what shipped, the accuracy gate, and what deliberately did not

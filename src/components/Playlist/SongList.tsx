@@ -3,6 +3,8 @@ import { useCallback, useState, type DragEvent } from 'react';
 import Icon from '../ui/Icon.tsx';
 import { formatTotalTime } from '../../utils/pace.ts';
 import { formatMinutesSeconds } from '../../utils/raceDates.ts';
+import TempoBadge from './TempoBadge.tsx';
+import type { SongTempo } from './songTempo.ts';
 import type { Song, SongPlacement } from '../../types/index.ts';
 
 interface SongListProps {
@@ -14,6 +16,8 @@ interface SongListProps {
    */
   placements: SongPlacement[];
   finishSeconds: number;
+  /** Tempo verdicts by index, matched to `songs` the same way placements are. */
+  tempos?: SongTempo[];
   onMove: (from: number, to: number) => void;
   onDelete: (songId: string) => void;
 }
@@ -39,6 +43,7 @@ export default function SongList({
   songs,
   placements,
   finishSeconds,
+  tempos,
   onMove,
   onDelete,
 }: SongListProps) {
@@ -162,6 +167,7 @@ export default function SongList({
                       after the finish
                     </span>
                   )}
+                  <TempoBadge tempo={tempos?.[index]} />
                   <span className="song-length num">
                     {formatMinutesSeconds(song.durationMs / 1000)}
                   </span>

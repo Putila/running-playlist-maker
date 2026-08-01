@@ -1,12 +1,10 @@
-# Map UI fixes (done) and the BPM/cadence plan
+# Map UI fixes and BPM/cadence: what happened
 
-Written 2026-08-01, part A completed the same day. Self-contained on purpose —
-everything needed to execute part B is here, no re-investigation required.
-Research evidence for part B lives in
+Written 2026-08-01 as a work order; both parts were completed the same day, so
+this is now the record rather than the plan. It keeps what was learned, including
+the two places the original diagnosis was wrong, because both were only found by
+testing the guard against the unfixed code. Background research for part B is in
 [`bpm-cadence-plan.md`](bpm-cadence-plan.md).
-
-**Part A is done** (2026-08-01). What follows is the record, including where the
-original diagnosis was wrong. Part B is the remaining work.
 
 ---
 
@@ -124,166 +122,131 @@ Safe-area insets have to be applied to the child as well.
 
 ---
 
-# Part B — BPM and cadence
+# Part B — BPM and cadence: DONE, except the generator
 
-Phase 1 has no dependencies and is worth shipping alone. Phase 2 is the
-prototype. Do not start phase 2 until phase 1 is merged.
+Phases 1 and 2a-2e were built on 2026-08-01. What follows records the outcome,
+the two places the plan was wrong, and the one piece deliberately not built.
 
-## Verified facts these plans rest on (2026-08-01)
+## Phase 2a gate: PASS at 95%
 
-- Spotify `GET /v1/audio-features/{id}` → **403** for this app. Deprecated
-  2024-11-27; access retained only by apps with a quota extension from before
-  that date. The docs page still shows the `tempo` field, so it misleads.
-- Spotify `GET /v1/tracks/{id}` is **not** deprecated and returns
-  `external_ids.isrc`. The playlist-items and search responses embed full track
-  objects, so **the ISRC is already in data we fetch** — no extra requests.
-- `https://api.deezer.com/track/isrc:{ISRC}?output=jsonp&callback=cb` works from
-  the browser (JSONP; the plain endpoint sends no `Access-Control-Allow-Origin`).
-- Deezer `bpm` is populated for only ~16% of tracks (8 of 49 sampled) but is
-  accurate when present.
-- Deezer `preview` (30 s MP3) exists for ~100% of tracks, the CDN sends
-  `Access-Control-Allow-Origin: *`, and it decodes in-page via
-  `AudioContext.decodeAudioData` (verified: 30.0 s at 48 kHz).
-- **Net: no backend, no API key, no cost.**
+19 of 20 tracks within ±2 BPM. Method: Deezer's own editorial `bpm` as ground
+truth (sparse but accurate), detection from the 30-second preview as the thing
+under test, run in a real browser through Playwright so it measured the actual
+shipping stack.
 
-## Phase 1 — cadence targets (no network)
-
-**`src/utils/cadence.ts`** — pure, unit-tested. Name every identifier
-`stepsPerMinute`, never `cadence`, so the step-vs-stride factor-of-two can't be
-confused.
-
-```ts
-export const REFERENCE_HEIGHT_CM = 175;
-const BASE_SPM = 131;              // intercept of the speed fit
-const SPM_PER_MS = 13;             // steps/min gained per m/s
-const SPM_PER_CM = 0.35;           // lost per cm of height above the reference
-const MIN_SPM = 150, MAX_SPM = 200;
-
-export interface CadenceTarget {
-  stepsPerMinute: number;
-  /** 1:1 window — one beat per footfall. */
-  bpmRange: [number, number];
-  /** 2:1 window — one beat per two footfalls, where most music sits. */
-  halfTimeBpmRange: [number, number];
-}
-
-export function stepsPerMinuteFor(paceMinPerKm: number, heightCm: number): number
-export function cadenceTargetFor(paceMinPerKm: number, heightCm: number): CadenceTarget
-/** Which ratio, if any, a track's BPM satisfies. */
-export function classifyBpm(bpm: number, target: CadenceTarget):
-  { inSync: boolean; ratio: '1:1' | '2:1' | null; deltaBpm: number }
-/** Re-fit the intercept from a watch reading; beats the height model outright. */
-export function calibrateFromMeasurement(
-  measuredStepsPerMinute: number, atPaceMinPerKm: number,
-): { baseSpm: number }
+```
+truth  detected  err   match  decode  detect  track
+  117    117.0  0.1    1x   157ms   47ms  Michael Jackson — Billie Jean
+  174    174.0  0.3    1x    63ms   32ms  Sia — Unstoppable
+  180     93.0  6.2     —    57ms   33ms  Alan Walker — Faded      <- the only miss
+  136    136.0  0.0    1x    56ms   32ms  Darude — Sandstorm
+  126    126.0  0.0    1x    57ms   43ms  David Guetta — Titanium
+  116    117.0  0.9    1x    54ms   31ms  Nirvana — Smells Like Teen Spirit
+  ... 20 tracks total
+hit rate (±2 BPM, half/double allowed): 95%
+negative control (truth + 17):          0%
+median decode 57ms · median detect 33ms · p90 total 135ms
 ```
 
-Formula: `speedMs = 1000 / (paceMinPerKm * 60)`;
-`spm = BASE_SPM + SPM_PER_MS * speedMs - SPM_PER_CM * (heightCm - 175)`, clamped.
-1:1 window is `spm ± 4`; half-time is `spm / 2 ± 2`.
+Two things make this a stronger result than the bare number:
 
-Tests must assert this table (steps/min), which is the model's contract:
+- **Every hit matched at 1x.** The half/double allowance was never needed, so the
+  detection is genuinely accurate rather than rescued by the tolerance.
+- **The negative control scored 0%**, so the comparison can actually report a
+  miss. This was the specific check the part A post-mortem asked for.
 
-| Pace | 165 cm | 175 cm | 185 cm | 195 cm |
-| --- | --- | --- | --- | --- |
-| 6:30 /km | 168 | 164 | 161 | 157 |
-| 6:00 /km | 171 | 167 | 164 | 160 |
-| 5:30 /km | 174 | 170 | 167 | 163 |
-| 5:00 /km | 178 | 174 | 171 | 167 |
-| 4:30 /km | 183 | 179 | 176 | 172 |
-| 4:00 /km | 189 | 185 | 182 | 178 |
+Caveats that stand: only 20 of 140 chart tracks had editorial BPM (~14%,
+matching the earlier ~16% finding), and those skew steady and beat-driven, which
+is the easy case. Timings are desktop Chromium, not a phone.
 
-Plus: clamping at 150 cm and 210 cm, `classifyBpm` at both window edges, and a
-zero/negative pace not producing `Infinity`.
+The harness was throwaway and is not committed. To rebuild it: a Playwright spec
+that navigates to the dev server, then in page context walks Deezer chart ids
+`[0, 132, 116, 113, 152, 85]` by JSONP, keeps tracks with `bpm > 0`, fetches each
+preview, decodes it, and calls `guess()`.
 
-**Wiring:**
-- Add `heightCm: number` (default 178) and `measuredStepsPerMinute: number | null`
-  to `FuelSettings` in `src/types/index.ts` — it is already the persisted
-  athlete-profile object, and `usePersistentState` merges new keys onto the
-  default, so existing stored settings keep working.
-- Add a height `NumberField` (140–210) to
-  `src/components/Fuel/FuelSettingsSheet.tsx`.
-- On the Pace tab, show target cadence and both BPM windows for the current
-  average pace. Because paces vary per km, also surface it per split in
-  `SplitsList` (a small "174 spm" on each row).
-- Copy must be honest: tempo-matched music mainly lowers *perceived* exertion;
-  the evidence for a direct performance gain is weak. The height coefficient is a
-  rule of thumb — label it an estimate and point at the watch-calibration input.
+## Where the plan was wrong
 
-## Phase 2 — BPM prototype
+**Downsampling breaks detection outright.** The plan said to decode through an
+`OfflineAudioContext` at 22 kHz mono "to keep it cheap". Doing that makes
+`web-audio-beat-detector` fail on *every single track* with "the given
+channelData does not contain any detectable beats" — its peak-picking assumes
+full-rate audio. The first gate run scored 0% because of this, which looked like
+the approach failing rather than the optimisation failing. Measured on one
+preview: 123 BPM at 48 kHz, nothing at 22 kHz. `src/services/bpm.ts` carries a
+comment saying not to reintroduce it.
 
-**Prototype before integrating.** The open question is not whether the pipeline
-works (verified) but whether beat detection on 30 s of compressed audio is
-accurate enough, and whether it is fast enough on a phone.
+**The speed budget was pessimistic.** The plan budgeted 0.5-2 s per track and
+recommended lazy per-row loading. Actual cost is ~90 ms per track on desktop, so
+even a 5x phone penalty stays under half a second.
 
-**Step 2a — throwaway accuracy harness.** A scratch script (not committed) over
-~15 tracks whose true BPM you know, comparing detected BPM against truth. Accept
-the approach only if it lands within ±2 BPM on ≥80% of them, allowing for
-half/double-tempo ambiguity (a detector reporting 87 for a 174 spm track is
-*correct*, just in the other ratio — fold that into the comparison rather than
-counting it as a miss). If it fails, fall back to Deezer's 16% plus manual entry
-and say so in the UI.
+**The real constraint is bandwidth, not time.** A preview is ~0.5 MB, so a
+40-track playlist is ~19 MB. That, not CPU, is why analysis is behind an explicit
+button with the cost named in the UI rather than running automatically.
 
-`npm i web-audio-beat-detector` (add only after 2a passes).
+## What shipped
 
-**Step 2b — `src/services/bpm.ts`**
+- `src/utils/cadence.ts` — the model, with the plan's 24-cell contract table
+  asserted directly. A watch reading supersedes the height estimate rather than
+  layering on it, so the sheet asks for the pace the reading was taken at.
+- `CadenceSettings` in the store (not `FuelSettings`: height does not enter any
+  fuelling calculation, so a height field on the Fuel sheet would be a control
+  that changes nothing on the screen it sits on).
+- `CadenceCard` + `CadenceSettingsSheet` on the Pace tab, and a per-split "170
+  spm" line that appears only when the plan varies.
+- `src/services/bpm.ts` — ISRC → Deezer JSONP → published `bpm`, else measure the
+  preview. localStorage cache: hits kept forever, misses expire after 7 days.
+  In-flight de-duplication so two rows asking at once share one request.
+- `isrc` on `Song`, populated from `external_ids.isrc` in both
+  `fetchPlaylistTracks` and `searchTracks`. No extra requests.
+- `useBpmAnalysis` — sequential queue, cancellable, seeded from cache on mount.
+- `TempoCard`, `TempoBadge` and `songTempo.ts`. Each song is judged against the
+  cadence target for the kilometre it actually plays at, which is the point: on a
+  negative split the same track can be in sync early and wrong late.
+- The detector is a dynamic import, so it lands in its own 26 kB gzipped chunk
+  and a runner who never checks tempos never downloads it.
 
-```ts
-export interface BpmResult { bpm: number; source: 'deezer' | 'analysis' | 'manual' }
-export async function lookupBpmByIsrc(isrc: string): Promise<BpmResult | null>
-```
-- `deezerJsonp(url)` helper: inject a `<script>` with a unique global callback,
-  resolve on call, reject on error, **always** clear a timeout and delete the
-  global. Guard against a callback name collision.
-- Fast path: use Deezer's `bpm` when `> 0`.
-- Slow path: `fetch(preview)` → `decodeAudioData` → `guess()` from
-  `web-audio-beat-detector`. Decode through an `OfflineAudioContext` at 22 kHz
-  mono to keep it cheap.
-- Cache every result in `localStorage` keyed by ISRC, including negative results
-  (with a short TTL) so a track with no Deezer match is not retried on every
-  render. BPM never changes, so successful entries never expire.
-- Run **lazily, one visible row at a time** — never the whole playlist at once.
-  Budget 0.5–2 s per track on a phone.
+## What was NOT built, and why
 
-**Step 2c — capture the ISRC.** Add `isrc?: string` to `Song` in
-`src/types/index.ts` and populate it from `item.track.external_ids?.isrc` in
-`fetchPlaylistTracks` and `searchTracks` in `src/utils/spotify.ts`. Update the
-existing `spotify.test.ts` fixtures. No new network calls.
+**The "build me a playlist for this race" generator.** It needs tempos for a
+large candidate pool, and every unknown track costs a 0.5 MB download plus a
+decode. Generating a 40-song playlist from search results would mean tens of
+megabytes and minutes of work before showing anything. That is a design problem
+rather than an implementation one, and the honest fix is a different shape:
+either seed from tracks whose tempo is already cached, or let the runner pick
+candidate playlists to scan rather than searching blind. Worth designing
+properly rather than shipping something that hangs.
 
-**Step 2d — UI.** Per-song badge in `SongList` and in the Plan timeline: "in
-sync", or "18 BPM slow at km 18", comparing each song's BPM against the cadence
-target for the kilometre that song actually lands on (the store already knows the
-mapping via `placements`). Colour with existing tokens. Show a neutral "BPM
-unknown" state — do not imply a mismatch when there is simply no data.
+**Live BPM-filtered search** is not feasible for the same reason — filtering 10
+results per keystroke would be ~5 MB a search. What shipped instead is a "Check
+tempo" button on the results list plus an "In sync only" toggle once they are
+known, which gets the useful half without the download surprise.
 
-**Step 2e — BPM-filtered search / generator.** Only after 2d is real. Filter
-Spotify search results to the acceptable window for a chosen kilometre; then a
-"build a playlist for this race" pass that walks the pace plan.
+## Caveats that live in the code
 
-## Caveats to keep in the code, not just the doc
-
-- **JSONP executes whatever the host returns as script.** Acceptable for Deezer
-  among five friends; the one real reason to add a proxy later. Note it in
-  `bpm.ts`.
-- **Deezer's API Terms** were not reviewed. Using their catalogue purely as a BPM
-  oracle for a non-Deezer app is probably not what the terms envisage. Fine
-  privately; read them before anything public.
-- Nothing here caches Spotify content — only the ISRC leaves Spotify, and an ISRC
-  is an industry identifier, so the Developer Terms' no-caching rule is intact.
+- JSONP executes whatever Deezer returns as script. Acceptable among friends; the
+  one real argument for a proxy later.
+- Deezer's API terms were not reviewed. Using their catalogue as a BPM oracle for
+  a non-Deezer app is probably not what they envisage. Read them before this goes
+  public.
+- Only the ISRC leaves Spotify, and an ISRC is an industry identifier rather than
+  Spotify's data, so the Developer Terms' no-caching rule is intact.
 
 ---
 
-# Remaining order
+# What is left
 
 1. ~~Part A~~ — done 2026-08-01.
-2. Part B phase 1 (cadence). Ships on its own.
-3. Part B phase 2a (accuracy harness) — a genuine go/no-go gate.
-4. Part B phases 2b–2e if 2a passes.
+2. ~~Part B phases 1 and 2a-2e~~ — done 2026-08-01.
+3. The playlist generator, if it is wanted, on a design that does not require
+   downloading a preview for every candidate. See "What was NOT built" above.
+4. Verify the cadence height coefficient against the literature. It is a rule of
+   thumb, currently labelled as an estimate in the UI, and the watch-calibration
+   path exists precisely because it is the weakest number in the model.
 
-## One thing part A should change about how part B is verified
+## The habit that caught both of this session's real bugs
 
-The z-index theory produced two regression tests that passed against the broken
-code. The lesson generalises to phase 2a: a test that has never been seen to fail
-is not evidence. Run every new guard against the unfixed state before trusting
-it — and for the BPM harness specifically, check it can actually report a *miss*
-before reading anything into a pass rate.
+Twice now a test written against a plausible theory passed on the broken code:
+the z-index regression tests in part A, and the first BPM gate run, which scored
+0% for a reason that had nothing to do with detection accuracy. Both were only
+caught by checking the guard against the unfixed state first. A test that has
+never been seen to fail is not evidence.

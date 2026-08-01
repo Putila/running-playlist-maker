@@ -1,6 +1,13 @@
 # Plan: match song BPM to running cadence
 
-Status: **proposal, not built.** Written 2026-07-31, findings verified 2026-08-01.
+Status: **built 2026-08-01**, except the playlist generator. See
+[`next-steps.md`](next-steps.md) for what shipped, the 95% accuracy gate result,
+and the two places this plan turned out to be wrong. This file is kept for the
+research evidence behind it.
+
+One correction that matters if you read the advice below: **do not decode at a
+reduced sample rate.** The suggestion further down to use "an OfflineAudioContext
+at 22 kHz" makes the beat detector fail on every single track. Full rate only.
 
 **Verified conclusion: this is buildable with no backend, no API key and no cost.**
 Details and evidence in part 0. Everything below the "verified" markers was
@@ -95,9 +102,14 @@ Spotify track  --ISRC-->  Deezer JSONP  -->  bpm (if set)  -->  done
 - Cache the result in `localStorage` keyed by ISRC. BPM never changes, and
   decoding 30 s of audio is the expensive step — do it once per track, ever.
 - Beat detection: `web-audio-beat-detector` is the obvious off-the-shelf choice.
-  Decode at a reduced sample rate (an `OfflineAudioContext` at 22 kHz is plenty)
-  and analyse mono to keep it fast. Budget ~0.5–2 s per track on a phone, so run
-  it lazily per visible row, not for the whole playlist at once.
+  ~~Decode at a reduced sample rate (an `OfflineAudioContext` at 22 kHz is plenty)
+  and analyse mono to keep it fast.~~ **Wrong — measured 2026-08-01.** At 22 kHz
+  the detector reports "no detectable beats" for every track; the same preview
+  gives 123 BPM at 48 kHz. Decode at full rate.
+  ~~Budget ~0.5–2 s per track on a phone.~~ Actual cost is ~90 ms per track on
+  desktop (57 ms decode + 33 ms detect). The real constraint is bandwidth: each
+  preview is ~0.5 MB, so a 40-track playlist is ~19 MB, which is why analysis is
+  behind an explicit button rather than lazy per row.
 
 ### Caveats to settle before this ships beyond your friends
 

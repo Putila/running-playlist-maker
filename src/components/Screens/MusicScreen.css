@@ -340,6 +340,28 @@
   color: var(--text-faint);
 }
 
+/* Tempo verdicts. Green for a match and amber for a miss, but never red: a
+   song being off-tempo is a preference, not an error. */
+.song-badge-tempo-ok {
+  background: var(--spotify-soft);
+  color: var(--spotify);
+}
+
+.song-badge-tempo-off {
+  background: var(--carb-soft);
+  color: var(--carb);
+}
+
+/* Looked and found nothing. Distinct from "not checked yet", which shows
+   nothing at all, so unknown can never be misread as a mismatch. */
+.song-badge-tempo-unknown {
+  background: transparent;
+  color: var(--text-faint);
+  font-weight: 500;
+  padding-left: 0;
+  padding-right: 0;
+}
+
 .song-length {
   font-size: var(--fs-xs);
   color: var(--text-faint);
@@ -480,4 +502,71 @@
 
 .music-attribution-icon {
   color: var(--spotify);
+}
+
+/* =========================================================================
+   Tempo match
+   ========================================================================= */
+
+.tempo-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.tempo-card .card-header {
+  margin-bottom: 0;
+}
+
+.tempo-summary {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.tempo-summary-value {
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  color: var(--spotify);
+  line-height: 1;
+}
+
+.tempo-summary-label {
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.tempo-progress {
+  height: 6px;
+  border-radius: var(--r-full);
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+.tempo-progress-fill {
+  height: 100%;
+  border-radius: var(--r-full);
+  background: var(--spotify);
+  transition: width 0.2s ease-out;
+}
+
+/* Deezer's terms are unreviewed and the numbers are estimates, so the
+   attribution stays visible rather than being tucked into a tooltip. */
+.tempo-attribution {
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+}
+
+/* Tempo controls above the search results. */
+.search-tempo-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
 }

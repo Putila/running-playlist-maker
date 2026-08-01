@@ -24,6 +24,15 @@ export interface Song {
   albumArt: string; // url
   durationMs: number;
   uri: string; // e.g. "spotify:track:abc123"
+  /**
+   * International Standard Recording Code, when Spotify supplies one.
+   *
+   * The join key to other music databases, and the only way this app can get a
+   * tempo now that Spotify's audio-features endpoint is closed. It arrives
+   * embedded in the track objects already being fetched, so it costs no extra
+   * requests.
+   */
+  isrc?: string;
 }
 
 export interface SongPlacement {

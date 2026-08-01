@@ -4,7 +4,14 @@ import Icon from '../ui/Icon.tsx';
 import PlaylistBrowser from '../Playlist/PlaylistBrowser.tsx';
 import SongList from '../Playlist/SongList.tsx';
 import SongSearch from '../Playlist/SongSearch.tsx';
+import TempoCard from '../Playlist/TempoCard.tsx';
 import SpotifyLogin from '../SpotifyAuth/SpotifyLogin.tsx';
+import {
+  buildSongTempos,
+  countInSync,
+  countRated,
+} from '../Playlist/songTempo.ts';
+import { useBpmAnalysis } from '../../hooks/useBpmAnalysis.ts';
 import { useRace, type SyncStatus } from '../../state/RaceStore.tsx';
 import { formatTotalTime } from '../../utils/pace.ts';
 import { formatDurationWords } from '../../utils/raceDates.ts';
@@ -127,7 +134,26 @@ export default function MusicScreen() {
     syncStatus,
     syncError,
     syncToSpotify,
+    paces,
+    avgPaceMinPerKm,
+    cadenceTarget,
+    cadenceTargetForPace,
   } = useRace();
+
+  const bpmAnalysis = useBpmAnalysis(songs);
+
+  const tempos = useMemo(
+    () =>
+      buildSongTempos({
+        songs,
+        placements,
+        paces,
+        avgPaceMinPerKm,
+        results: bpmAnalysis.results,
+        targetForPace: cadenceTargetForPace,
+      }),
+    [songs, placements, paces, avgPaceMinPerKm, bpmAnalysis.results, cadenceTargetForPace],
+  );
 
   const existingSongIds = useMemo(
     () => new Set(songs.map((song) => song.id)),
@@ -250,10 +276,18 @@ export default function MusicScreen() {
         </p>
       </section>
 
+      <TempoCard
+        analysis={bpmAnalysis}
+        target={cadenceTarget}
+        inSyncCount={countInSync(tempos)}
+        ratedCount={countRated(tempos)}
+      />
+
       <SongList
         songs={songs}
         placements={placements}
         finishSeconds={finishSeconds}
+        tempos={tempos}
         onMove={moveSong}
         onDelete={deleteSong}
       />
@@ -261,6 +295,8 @@ export default function MusicScreen() {
       <SongSearch
         token={token}
         existingSongIds={existingSongIds}
+        cadenceTarget={cadenceTarget}
+        avgPaceMinPerKm={avgPaceMinPerKm}
         onAdd={addSong}
       />
 

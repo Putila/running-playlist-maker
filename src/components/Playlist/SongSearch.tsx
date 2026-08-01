@@ -1,14 +1,21 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import Icon from '../ui/Icon.tsx';
+import TempoBadge from './TempoBadge.tsx';
+import { buildSongTempos, type SongTempo } from './songTempo.ts';
+import { useBpmAnalysis } from '../../hooks/useBpmAnalysis.ts';
 import { useDebounce } from '../../hooks/useDebounce.ts';
 import { searchTracks } from '../../utils/spotify.ts';
 import { formatMinutesSeconds } from '../../utils/raceDates.ts';
+import type { CadenceTarget } from '../../utils/cadence.ts';
 import type { Song } from '../../types/index.ts';
 
 interface SongSearchProps {
   token: string;
   existingSongIds: Set<string>;
+  /** Cadence target for race pace, which search results are judged against. */
+  cadenceTarget: CadenceTarget;
+  avgPaceMinPerKm: number;
   onAdd: (song: Song) => void;
 }
 
@@ -26,6 +33,8 @@ const RESULT_LIMIT = 10;
 export default function SongSearch({
   token,
   existingSongIds,
+  cadenceTarget,
+  avgPaceMinPerKm,
   onAdd,
 }: SongSearchProps) {
   const [query, setQuery] = useState('');
@@ -33,6 +42,34 @@ export default function SongSearch({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searched, setSearched] = useState(false);
+  const [inSyncOnly, setInSyncOnly] = useState(false);
+
+  const bpm = useBpmAnalysis(results);
+
+  // Search results have no placement yet, so they are judged against race pace
+  // rather than a kilometre: a song being added has not been given a spot in the
+  // running order, and implying otherwise would be false precision.
+  const tempos = useMemo(
+    () =>
+      buildSongTempos({
+        songs: results,
+        placements: [],
+        paces: [],
+        avgPaceMinPerKm,
+        results: bpm.results,
+        targetForPace: () => cadenceTarget,
+      }),
+    [results, avgPaceMinPerKm, bpm.results, cadenceTarget],
+  );
+
+  const visible: { song: Song; tempo: SongTempo }[] = useMemo(() => {
+    const paired = results.map((song, index) => ({ song, tempo: tempos[index] }));
+    return inSyncOnly
+      ? paired.filter((row) => row.tempo?.match?.inSync)
+      : paired;
+  }, [results, tempos, inSyncOnly]);
+
+  const hiddenCount = results.length - visible.length;
 
   const debouncedQuery = useDebounce(query.trim(), DEBOUNCE_MS);
 
@@ -42,8 +79,13 @@ export default function SongSearch({
       setError(null);
       setSearched(false);
       setLoading(false);
+      setInSyncOnly(false);
       return;
     }
+
+    // A new query has unchecked tempos, so an inherited filter would hide every
+    // result and look like "nothing found".
+    setInSyncOnly(false);
 
     let cancelled = false;
     setLoading(true);
@@ -104,8 +146,51 @@ export default function SongSearch({
       )}
 
       {results.length > 0 && (
+        <div className="search-tempo-bar">
+          {bpm.status === 'running' ? (
+            <span className="card-note num" role="status">
+              Checking tempo {bpm.done} of {bpm.total}…
+            </span>
+          ) : bpm.pending > 0 ? (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={bpm.start}
+            >
+              <Icon name="activity" size={16} />
+              Check tempo
+            </button>
+          ) : (
+            <span className="card-note num">
+              {cadenceTarget.bpmRange[0]}&ndash;{cadenceTarget.bpmRange[1]} or{' '}
+              {cadenceTarget.halfTimeBpmRange[0]}&ndash;
+              {cadenceTarget.halfTimeBpmRange[1]} BPM
+            </span>
+          )}
+
+          {bpm.known > 0 && bpm.status !== 'running' && (
+            <button
+              type="button"
+              className={`chip ${inSyncOnly ? 'chip-active' : ''}`}
+              aria-pressed={inSyncOnly}
+              onClick={() => setInSyncOnly((previous) => !previous)}
+            >
+              In sync only
+            </button>
+          )}
+        </div>
+      )}
+
+      {inSyncOnly && hiddenCount > 0 && (
+        <p className="card-note">
+          {hiddenCount} {hiddenCount === 1 ? 'result' : 'results'} hidden as
+          off-tempo or unchecked.
+        </p>
+      )}
+
+      {visible.length > 0 && (
         <ul className="search-results">
-          {results.map((song) => {
+          {visible.map(({ song, tempo }) => {
             const added = existingSongIds.has(song.id);
 
             return (
@@ -129,6 +214,8 @@ export default function SongSearch({
                   <span className="song-name truncate">{song.name}</span>
                   <span className="song-artist truncate">{song.artist}</span>
                 </div>
+
+                <TempoBadge tempo={tempo} />
 
                 <span className="song-length num">
                   {formatMinutesSeconds(song.durationMs / 1000)}
