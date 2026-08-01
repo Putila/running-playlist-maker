@@ -13,15 +13,9 @@ import type { TrackPoint, SongPlacement, KilometerSegment } from '../../types/in
 import type { GpxWaypoint } from '../../utils/gpx.ts';
 import { interpolateAlongTrack } from '../../utils/geo.ts';
 import { classifyStation, type RaceStation, type StationKind } from '../../utils/raceSchedule.ts';
+import { colorForIndex } from '../../utils/songColors.ts';
 import { useThemeColors } from '../../hooks/useThemeColors.ts';
 import './RouteMap.css';
-
-const SONG_COLORS = [
-  '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7',
-  '#DDA0DD', '#98D8C8', '#F7DC6F', '#BB8FCE', '#85C1E9',
-  '#F8C471', '#82E0AA', '#F1948A', '#AED6F1', '#D2B4DE',
-  '#A3E4D7', '#FAD7A0', '#A9CCE3', '#D5F5E3', '#FADBD8',
-];
 
 const TILE_ATTRIBUTIONS: Record<string, string> = {
   'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png':
@@ -279,7 +273,7 @@ export default function RouteMap({
         );
         if (coords.length < 2) return null;
 
-        const color = SONG_COLORS[i % SONG_COLORS.length];
+        const color = colorForIndex(i);
 
         return (
           <Polyline

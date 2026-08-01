@@ -196,16 +196,36 @@
   border-radius: 0;
   border: none;
   padding-top: var(--safe-top);
+  /* Keeps Leaflet's attribution — which the tile terms require to be visible —
+     clear of the home bar. */
+  padding-bottom: var(--safe-bottom);
 }
 
 .map-panel-controls {
   position: absolute;
   top: var(--sp-2);
   right: var(--sp-2);
-  z-index: 500;
+  /* Above every Leaflet pane. Leaflet stacks tiles at 200, our route lines at
+     400, markers at 600, tooltips at 650, popups at 700 and its own control
+     corners at 1000 — and .leaflet-container sets no z-index, so those compete
+     directly with ours. At 500 a km bubble or station pin in the top-right
+     corner could paint straight over these buttons. */
+  z-index: 1010;
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
+}
+
+/* Fullscreen hides the whole shell, so these buttons are the only way out —
+   and they were landing underneath the notch.
+   .map-panel-full carries padding-top: var(--safe-top), but an absolutely
+   positioned child resolves its offsets against the ancestor's PADDING BOX, so
+   that padding does not move it: measured with a 47px inset, the Close button
+   sat at y 8-42px, entirely beneath the status bar. The inset has to be added
+   here as well. Only in fullscreen — inline, the panel sits in normal flow
+   below the top bar and there is no safe area to clear. */
+.map-panel-full .map-panel-controls {
+  top: calc(var(--safe-top) + var(--sp-2));
 }
 
 .map-fab {
@@ -404,7 +424,9 @@
 .linear-tooltip {
   position: fixed;
   transform: translate(-50%, -100%);
-  z-index: 800;
+  /* Above a fullscreen map panel (950) for the same reason as
+     .map-panel-controls, but below a sheet (2000) so a sheet still covers it. */
+  z-index: 1200;
   background: var(--surface-1);
   border: 1px solid var(--border-strong);
   border-radius: var(--r-md);

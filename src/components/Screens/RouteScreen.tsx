@@ -11,6 +11,7 @@ import ElevationProfile from '../Map/ElevationProfile.tsx';
 import LinearRouteView from '../Map/LinearRouteView.tsx';
 import MapLayerControl, { TILE_LAYERS } from '../Map/MapLayerControl.tsx';
 import RouteMap from '../Map/RouteMap.tsx';
+import SongStrip from '../Map/SongStrip.tsx';
 import Icon from '../ui/Icon.tsx';
 import Segmented, { type SegmentedOption } from '../ui/Segmented.tsx';
 import Stat from '../ui/Stat.tsx';
@@ -410,6 +411,18 @@ function RouteOverview() {
           )}
         </div>
       </div>
+
+      {/* The linear view carries its own strip, so this would be a second copy
+          of the same thing. */}
+      {view !== 'linear' &&
+        (placements.length > 0 ? (
+          <SongStrip placements={placements} totalDistance={totalDistanceMeters} />
+        ) : (
+          <p className="card-note route-song-hint">
+            <Icon name="music" size={16} className="route-song-hint-icon" />
+            Import a playlist on the Music tab to colour the route by song.
+          </p>
+        ))}
 
       <div className="stat-grid route-stats">
         <Stat label="Distance" value={`${totalDistanceKm.toFixed(2)} km`} />

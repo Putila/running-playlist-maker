@@ -6,14 +6,8 @@ import {
   type ReactElement,
 } from 'react';
 import type { TrackPoint, SongPlacement, KilometerSegment } from '../../types/index.ts';
+import { colorForIndex, darkenColor } from '../../utils/songColors.ts';
 import './LinearRouteView.css';
-
-const SONG_COLORS = [
-  '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7',
-  '#DDA0DD', '#98D8C8', '#F7DC6F', '#BB8FCE', '#85C1E9',
-  '#F8C471', '#82E0AA', '#F1948A', '#AED6F1', '#D2B4DE',
-  '#A3E4D7', '#FAD7A0', '#A9CCE3', '#D5F5E3', '#FADBD8',
-];
 
 interface LinearRouteViewProps {
   trackPoints: TrackPoint[];
@@ -148,7 +142,7 @@ export default function LinearRouteView({
           const left = (placement.startDistance / totalDistance) * 100;
           const width =
             ((placement.endDistance - placement.startDistance) / totalDistance) * 100;
-          const color = SONG_COLORS[i % SONG_COLORS.length];
+          const color = colorForIndex(i);
           const isActive = activeIndex === i;
 
           return (
@@ -284,13 +278,4 @@ export default function LinearRouteView({
       )}
     </div>
   );
-}
-
-/** Darken a hex color by a given amount (0-255). */
-function darkenColor(hex: string, amount: number): string {
-  const num = parseInt(hex.replace('#', ''), 16);
-  const r = Math.max(0, (num >> 16) - amount);
-  const g = Math.max(0, ((num >> 8) & 0x00ff) - amount);
-  const b = Math.max(0, (num & 0x0000ff) - amount);
-  return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`;
 }

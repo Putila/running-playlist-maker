@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import Icon from './Icon.tsx';
 
 interface SheetProps {
@@ -12,6 +13,15 @@ interface SheetProps {
  * Bottom sheet for secondary detail and settings. Closes on Escape and on
  * backdrop tap, and locks nothing else on the page because the shell already
  * owns scrolling.
+ *
+ * Rendered through a portal to document.body, which is load-bearing rather than
+ * tidiness: every caller nests this inside a screen, and the map-style sheet sat
+ * inside `.map-panel-full` (position: fixed; z-index: 950). That ancestor forms
+ * a stacking context, so the sheet's own z-index was resolved *inside* it and no
+ * value could lift it above the map — tapping the layers button appeared to do
+ * nothing. The screen-enter keyframe's transform is a second trap: a transformed
+ * ancestor becomes the containing block for fixed children, which clipped the
+ * sheet to the panel for the animation's duration. The portal escapes both.
  */
 export default function Sheet({ open, title, onClose, children }: SheetProps) {
   useEffect(() => {
@@ -25,7 +35,7 @@ export default function Sheet({ open, title, onClose, children }: SheetProps) {
 
   if (!open) return null;
 
-  return (
+  return createPortal(
     <>
       <div className="sheet-backdrop" onClick={onClose} />
       <div className="sheet" role="dialog" aria-modal="true" aria-label={title}>
@@ -43,6 +53,7 @@ export default function Sheet({ open, title, onClose, children }: SheetProps) {
         </div>
         <div className="sheet-body">{children}</div>
       </div>
-    </>
+    </>,
+    document.body,
   );
 }

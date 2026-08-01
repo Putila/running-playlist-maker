@@ -144,6 +144,20 @@
   box-shadow: var(--shadow-2);
 }
 
+/* Stands in for the song strip until a playlist is imported, so the coloured
+   route is discoverable rather than a feature nobody knows exists. */
+.route-song-hint {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-1);
+}
+
+.route-song-hint-icon {
+  flex-shrink: 0;
+  color: var(--spotify);
+}
+
 /* Card header inside a .card-flush, which has no padding of its own. */
 .route-card-head {
   margin-bottom: 0;

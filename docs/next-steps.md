@@ -1,22 +1,76 @@
-# Work order: map UI fixes, then BPM/cadence
+# Map UI fixes (done) and the BPM/cadence plan
 
-Written 2026-08-01. Self-contained on purpose — everything needed to execute is
-here, no re-investigation required. Research evidence for part B lives in
+Written 2026-08-01, part A completed the same day. Self-contained on purpose —
+everything needed to execute part B is here, no re-investigation required.
+Research evidence for part B lives in
 [`bpm-cadence-plan.md`](bpm-cadence-plan.md).
 
-Starting state: `master` at "Replace the BPM plan's speculation with verified
-findings". 495 unit tests, 36 e2e tests, tsc clean, deployed and working.
-
-Do part A first. It is small, user-visible, and already diagnosed.
+**Part A is done** (2026-08-01). What follows is the record, including where the
+original diagnosis was wrong. Part B is the remaining work.
 
 ---
 
-# Part A — three reported map bugs
+# Part A — DONE, with one diagnosis corrected
 
-All three were reproduced/diagnosed on 2026-08-01. Root causes below are
-confirmed by reading the code, not guesses.
+## What the plan got wrong, and what the cause actually was
 
-## The systemic cause: our z-index scale collides with Leaflet's
+The plan blamed the missing fullscreen buttons on our z-index (500) losing to
+Leaflet's marker pane (600). That collision is real, but it was **not** the
+symptom the user hit. Regression tests written against that theory passed on the
+unfixed code, which is what forced a second look.
+
+The real cause is `viewport-fit=cover` in `index.html`. On a notched phone the
+page paints under the status bar, and while `.map-panel-full` does carry
+`padding-top: var(--safe-top)`, **an absolutely positioned child resolves its
+offsets against the ancestor's padding box**, so that padding never moves it.
+Measured in the browser with a 47px inset:
+
+| Element | Top | Verdict |
+| --- | --- | --- |
+| `.map-panel-full` | 0 | correct |
+| its `padding-top` | 47px | correct |
+| `.map-panel-controls` | **8px** | inside the safe area |
+| Close button | **8 → 42px** | fully under the status bar |
+| Map-style button | 50px | 3px of clearance |
+
+That is exactly the report: Close invisible, the style button all but invisible.
+Both complaints were one bug, and it is *undetectable* by an in-page hit test —
+the notch is not a DOM element, so nothing "covers" the button. The fix is
+`.map-panel-full .map-panel-controls { top: calc(var(--safe-top) + var(--sp-2)) }`,
+guarded by an e2e test that injects a `--safe-top` override and asserts every
+control clears it. That test fails on the unfixed CSS; it was checked both ways.
+
+`.map-panel-full` also gained `padding-bottom: var(--safe-bottom)` so Leaflet's
+attribution — which the tile terms require to stay visible — clears the home bar.
+
+## What shipped
+
+- `.map-panel-controls` → `z-index: 1010` anyway. The Leaflet collision below is
+  genuine and would have bitten eventually; it just wasn't this.
+- `.linear-tooltip` 800 → 1200, same reasoning.
+- `Sheet` now renders through `createPortal(..., document.body)`, and
+  `.sheet-backdrop`/`.sheet` went to 2000/2001. The nested-sheet stacking trap
+  described below is real, but note: **the sheet being invisible was never
+  reproduced.** It opens correctly over a fullscreen map in a headless browser
+  both before and after. This is hardening, not a confirmed fix.
+- `src/utils/songColors.ts` — one palette, `colorForIndex`, `darkenColor`, with
+  tests. The three duplicated copies are gone.
+- `src/components/Map/SongStrip.tsx` — the strip is back under the map, and it
+  doubles as the legend (tap a block, it names the song). It flags the uncovered
+  tail where the playlist runs out.
+- A `.route-song-hint` line when no playlist is loaded, so the feature is
+  discoverable.
+- `e2e/map-overlays.spec.ts` — 7 tests. The three songs-on-map tests and the
+  notch test were all confirmed to fail before the fix.
+
+**Confirmed: songs on the map were never lost.** The stubbed-Spotify e2e test
+draws 12 coloured stretches on the real route. It looked broken because
+`placements` is empty until a playlist is imported, and Spotify login was broken
+until the redirect-URI fix earlier the same day.
+
+## Reference: our z-index scale against Leaflet's
+
+Worth keeping, because anything new drawn over a map has to fit into it.
 
 Leaflet sets these internally (from `leaflet.css`), and they are **not**
 negotiable:
@@ -32,146 +86,41 @@ negotiable:
 | `.leaflet-control` | 800 |
 | `.leaflet-top`, `.leaflet-bottom` | **1000** |
 
-Ours, currently:
+Ours, after part A:
 
-| Ours | z-index | file |
-| --- | --- | --- |
-| `.topbar` | 20 | `src/App.css` |
-| `.tabbar` | 30 | `src/App.css` |
-| `.map-panel-controls` | **500** | `src/App.css:205` |
-| `.linear-tooltip` | 800 | `src/App.css:407` |
-| `.sheet-backdrop` | 900 | `src/index.css:739` |
-| `.sheet` | 901 | `src/index.css:749` |
-| `.map-panel-full` | 950 | `src/App.css:194` |
+| Ours | z-index |
+| --- | --- |
+| `.topbar` | 20 |
+| `.tabbar` | 30 |
+| `.map-panel-full` | 950 |
+| `.map-panel-controls` | 1010 |
+| `.linear-tooltip` | 1200 |
+| `.sheet-backdrop` | 2000 |
+| `.sheet` | 2001 |
 
 `.leaflet-container` is `position: relative` with **no** z-index, so it does not
 create a stacking context — Leaflet's pane z-indexes compete directly with ours
 inside `.map-panel`.
 
-### Fix 1 — map overlay buttons hidden behind map pins
+## Reference: two stacking traps that bite anything drawn over the map
 
-**Symptom (reported):** in fullscreen, the "Close" button does not show. The
-map-style button also goes missing.
+Both are why `Sheet` portals to `document.body` rather than trusting a z-index:
 
-**Cause:** `.map-panel-controls` is `z-index: 500`, which loses to the marker
-pane (600), tooltip pane (650) and popup pane (700). Any km bubble or station pin
-near the top-right corner paints over the buttons. Inline the map is small and
-the corner often happens to be empty, which is why it looked fine in
-screenshots; fullscreen fills the screen with pins and the corner is reliably
-covered.
-
-**Fix:** in `src/App.css`, raise `.map-panel-controls` to `z-index: 1010` — above
-every Leaflet layer including the `.leaflet-top/.leaflet-bottom` corners at 1000.
-`.route-map-close` in `src/components/Screens/RouteScreen.css:142` already has the
-right surface/shadow treatment and needs no change.
-
-### Fix 2 — the map-style sheet never appears
-
-**Symptom (reported):** tapping the layers button does nothing visible.
-
-**Cause:** two compounding problems.
-1. `MapLayerControl` renders its `<Sheet>` as a DOM child of `.map-panel`. In
-   fullscreen that ancestor is `position: fixed; z-index: 950`, which **creates a
-   stacking context**. The sheet's own `z-index: 901` is then interpreted inside
-   that context, so it can never paint above the map — no z-index value would fix
-   it while it stays nested.
+1. In fullscreen, `.map-panel-full` is `position: fixed; z-index: 950`, which
+   **creates a stacking context**. A nested overlay's own z-index is then
+   resolved *inside* it, so no value can lift it above the panel while it stays
+   nested. `.map-panel-controls` (z-index 1010) is itself a stacking context for
+   the same reason, so anything inside it inherits the constraint.
 2. `.map-panel` is `overflow: hidden`. A `position: fixed` child normally escapes
-   that, but the `.screen-enter` keyframe animation on `main.screen` applies a
-   `transform`, and a transformed ancestor becomes the containing block for fixed
-   descendants. During those ~220 ms the sheet would be clipped to the map panel.
+   that — its containing block is the viewport — **unless** an ancestor has a
+   transform, which makes that ancestor the containing block instead. The
+   `.screen-enter` keyframe on `main.screen` applies exactly such a transform for
+   ~220 ms, so during a tab change a fixed overlay is clipped to the map panel.
 
-**Fix:** render `Sheet` through a **portal to `document.body`** in
-`src/components/ui/Sheet.tsx`:
-
-```tsx
-import { createPortal } from 'react-dom';
-// ...
-if (!open) return null;
-return createPortal(
-  <>
-    <div className="sheet-backdrop" onClick={onClose} />
-    <div className="sheet" role="dialog" aria-modal="true" aria-label={title}>
-      {/* unchanged */}
-    </div>
-  </>,
-  document.body,
-);
-```
-
-Then in `src/index.css` raise `.sheet-backdrop` to `2000` and `.sheet` to `2001`
-so a sheet always outranks the fullscreen map. This fixes every sheet at once
-(race setup, fuel settings, sweat test, split editor), not just this one — they
-are all currently nested inside screens.
-
-Also raise `.linear-tooltip` (`src/App.css:407`) from 800 to 1200: it is a
-fixed-position tooltip over the linear view and has the same class of problem.
-
-**Guard against regressions:** add an e2e test that opens the map-style sheet
-*while fullscreen* and asserts the sheet is visible, plus one that asserts the
-Close button is visible and clickable in fullscreen. Both would have caught this.
-
-### Fix 3 — "we lost the songs on the map"
-
-**Status: the feature is still wired.** `RouteScreen.tsx:375` passes
-`songPlacements={placements.length > 0 ? placements : undefined}` to `RouteMap`,
-and `RouteMap` draws one coloured polyline per song using an explicit
-`color: SONG_COLORS[i]` (so it is not affected by the className/`setStyle` bug
-that broke the base line). `placements` is empty until a playlist is imported,
-and **Spotify login was broken until the redirect-URI fix on 2026-08-01** — so
-there was never a playlist to colour. Re-check with a working login first.
-
-Three real gaps remain, and they are why it feels missing:
-
-1. **No legend.** Coloured segments appear with nothing explaining them.
-2. **The under-map song strip is gone.** The old `Timeline` component showed song
-   blocks along the route beneath the map; it was deleted as unreferenced during
-   the redesign. `LinearRouteView` still has one, but only in the "Linear" view.
-3. **`SONG_COLORS` is duplicated** in `src/components/Map/RouteMap.tsx` and
-   `src/components/Map/LinearRouteView.tsx`. A legend is meaningless unless the
-   strip and the map agree, so this must be centralised first.
-
-**Fix, in order:**
-
-1. Create `src/utils/songColors.ts` exporting the palette and a
-   `colorForIndex(i: number): string` helper. Import it in `RouteMap.tsx` and
-   `LinearRouteView.tsx`, deleting both local copies.
-2. Create `src/components/Map/SongStrip.tsx` (+ `SongStrip.css`): a horizontal
-   distance-proportional bar of song blocks with km ticks underneath, taking
-   `placements`, `totalDistance` and an optional `onSelect`. This is the old
-   `Timeline` rebuilt with tokens and a 44px-tall touch target. Recover the
-   original from git if useful: `git show 3e977ba:src/components/Timeline/Timeline.tsx`.
-3. Render `<SongStrip>` in `RouteScreen` directly under the map panel whenever
-   `placements.length > 0`, in the `map` and `routeOnly` views (the `linear` view
-   already shows songs).
-4. When `placements.length === 0` and a route is loaded, show a one-line
-   `.card-note` under the map: "Import a playlist on the Music tab to colour the
-   route by song." That makes the feature discoverable instead of invisible.
-
-**Verification:** the songs-on-map claim must be *proven*, not assumed. Add a
-Playwright test that stubs Spotify so no real account is needed:
-
-```ts
-await page.route('**/api.spotify.com/v1/me/playlists*', route =>
-  route.fulfill({ json: { items: [/* one playlist */], next: null } }));
-await page.route('**/api.spotify.com/v1/playlists/*/tracks*', route =>
-  route.fulfill({ json: { items: [/* ~12 tracks */], next: null } }));
-```
-plus seeding `sessionStorage.spotify_access_token` / `localStorage
-.spotify_refresh_token` / `localStorage.spotify_token_expires_at` via
-`addInitScript` (exact keys are in `src/utils/spotify.ts` `STORAGE_KEYS`; note the
-expiry key is `spotify_token_expires_at`). Then assert
-`.leaflet-overlay-pane path` count > 2 and that the strip renders.
-
-## Part A verification
-
-```bash
-npx tsc --noEmit -p tsconfig.app.json
-npm run test
-npm run test:e2e
-npm run build && firebase deploy --only hosting
-```
-Then re-shoot the Route tab at 390x844 in both colour schemes and check the
-fullscreen close button, the style sheet, and the song colours by eye.
+And the trap that actually caused part A: **absolutely positioned children
+resolve their offsets against the ancestor's padding box**, so `padding-top:
+var(--safe-top)` on a container does nothing for an absolutely positioned child.
+Safe-area insets have to be applied to the child as well.
 
 ---
 
@@ -324,12 +273,17 @@ Spotify search results to the acceptable window for a chosen kilometre; then a
 
 ---
 
-# Suggested order
+# Remaining order
 
-1. Part A fix 1 + fix 2 (z-index and the Sheet portal). Small, high value.
-2. Part A fix 3 (song colours: centralise palette, strip, legend, hint) with the
-   stubbed-Spotify e2e test.
-3. Deploy, verify by eye on a phone.
-4. Part B phase 1 (cadence). Ships on its own.
-5. Part B phase 2a (accuracy harness) — a genuine go/no-go gate.
-6. Part B phases 2b–2e if 2a passes.
+1. ~~Part A~~ — done 2026-08-01.
+2. Part B phase 1 (cadence). Ships on its own.
+3. Part B phase 2a (accuracy harness) — a genuine go/no-go gate.
+4. Part B phases 2b–2e if 2a passes.
+
+## One thing part A should change about how part B is verified
+
+The z-index theory produced two regression tests that passed against the broken
+code. The lesson generalises to phase 2a: a test that has never been seen to fail
+is not evidence. Run every new guard against the unfixed state before trusting
+it — and for the BPM harness specifically, check it can actually report a *miss*
+before reading anything into a pass rate.

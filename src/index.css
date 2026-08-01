@@ -19,6 +19,10 @@
   --text-muted: #9aa7b8;
   --text-faint: #6b7887;
   --text-on-accent: #17110d;
+  /* Song blocks are painted from the fixed pastel palette in
+     src/utils/songColors.ts, which is light in both colour schemes — so this one
+     deliberately does not flip in the light-mode block below. */
+  --text-on-song: #14181d;
 
   /* --- Domain accents -------------------------------------------------
      Each tab owns a colour, so a glance tells you where you are.         */
@@ -733,10 +737,12 @@ select.input {
    Bottom sheet
    ========================================================================= */
 
+/* Sheets portal to <body> and must outrank everything, including a fullscreen
+   map panel (950) and its controls (1010). */
 .sheet-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 900;
+  z-index: 2000;
   background: rgba(0, 0, 0, 0.55);
   animation: fade-in 0.18s ease-out;
 }
@@ -746,7 +752,7 @@ select.input {
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 901;
+  z-index: 2001;
   max-height: 86dvh;
   display: flex;
   flex-direction: column;

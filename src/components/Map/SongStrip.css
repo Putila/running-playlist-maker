@@ -1,0 +1,134 @@
+/* =========================================================================
+   SongStrip — the playlist laid along the route under the map.
+   Block colours come from the shared palette as inline styles; everything
+   else follows the design tokens.
+   ========================================================================= */
+
+.song-strip-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.song-strip {
+  position: relative;
+  /* Full thumb target: this is the primary way a colour gets identified. */
+  height: var(--tap);
+  border-radius: var(--r-sm);
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+.song-strip-block {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 3px;
+  border: 2px solid transparent;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.song-strip-block-active {
+  filter: brightness(1.08);
+  /* Above its neighbours so the darkened border is not clipped by the next
+     block, which starts at exactly this one's right edge. */
+  z-index: 2;
+}
+
+.song-strip-label {
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1.1;
+  color: var(--text-on-song);
+}
+
+/* Where the playlist has run out before the finish. */
+.song-strip-uncovered {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  background-image: repeating-linear-gradient(
+    45deg,
+    transparent,
+    transparent 4px,
+    var(--border-strong) 4px,
+    var(--border-strong) 5px
+  );
+}
+
+.song-strip-axis {
+  position: relative;
+  height: 16px;
+}
+
+.song-strip-tick {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: 3px;
+  background: var(--border-strong);
+}
+
+.song-strip-tick-labelled {
+  height: 5px;
+}
+
+.song-strip-tick-label {
+  position: absolute;
+  top: 5px;
+  left: 0;
+  transform: translateX(-50%);
+  font-size: 9px;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+
+.song-strip-detail {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 34px;
+}
+
+.song-strip-art {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--r-sm);
+  flex-shrink: 0;
+  object-fit: cover;
+}
+
+.song-strip-detail-text {
+  display: flex;
+  flex-direction: column;
+  /* Lets the truncating children actually shrink inside the flex row. */
+  min-width: 0;
+  flex: 1;
+}
+
+.song-strip-detail-name {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.song-strip-detail-meta {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+.song-strip-detail-when {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+.song-strip-detail-time {
+  color: var(--text-faint);
+}
