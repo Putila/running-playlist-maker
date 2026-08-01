@@ -1,0 +1,62 @@
+{
+  "app": {
+    "name": "mara-helper",
+    "finish": "finish"
+  },
+  "nav": {
+    "ariaLabel": "Main",
+    "route": "Route",
+    "pace": "Pace",
+    "music": "Music",
+    "fuel": "Fuel",
+    "plan": "Plan"
+  },
+  "common": {
+    "close": "Close",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "save": "Save",
+    "stop": "Stop",
+    "adjust": "Adjust",
+    "tryAgain": "Try again",
+    "km": "km",
+    "perKm": "/km",
+    "spm": "spm",
+    "bpm": "BPM",
+    "songCount_one": "{{count}} song",
+    "songCount_other": "{{count}} songs",
+    "trackCount_one": "{{count}} track",
+    "trackCount_other": "{{count}} tracks"
+  },
+  "shell": {
+    "settings": "Race setup",
+    "subtitle": {
+      "noRoute": "{{date}} · no route yet",
+      "routeLoaded": "{{distance}} km · {{name}}",
+      "paceAverage": "{{pace}}/km average",
+      "noPlaylist": "No playlist yet",
+      "fuel": "{{carbs}} g carbs/h · {{fluid}} ml/h",
+      "daysToGo": "{{count}} days to go",
+      "tomorrow": "Tomorrow",
+      "raceDay": "Race day"
+    }
+  },
+  "setup": {
+    "title": "Race setup",
+    "raceName": "Race name",
+    "raceDate": "Date",
+    "startTime": "Start time",
+    "language": "Language",
+    "spotify": "Spotify",
+    "today": "today",
+    "daysToGo_one": "{{count}} day to go",
+    "daysToGo_other": "{{count}} days to go",
+    "startTimeNote": "The start time is what turns your splits into clock times at each drinks station.",
+    "privacyNote": "Playlist and track data comes from Spotify. Nothing is stored anywhere but your own browser."
+  },
+  "spotify": {
+    "connect": "Connect Spotify",
+    "disconnect": "Disconnect Spotify",
+    "checking": "Checking session…"
+  }
+}

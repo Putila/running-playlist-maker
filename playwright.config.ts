@@ -10,6 +10,10 @@ export default defineConfig({
   use: {
     baseURL: 'http://127.0.0.1:5173',
     trace: 'on-first-retry',
+    // Pins the app to English. Language detection falls back to
+    // navigator.language, so without this every text expectation in the suite
+    // would depend on the locale of whatever machine ran it.
+    locale: 'en-GB',
   },
   projects: [
     // The app is phone-first, so the phone profile is the primary target and

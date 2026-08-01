@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { createPortal } from 'react-dom';
 import Icon from './Icon.tsx';
 
@@ -24,6 +25,8 @@ interface SheetProps {
  * sheet to the panel for the animation's duration. The portal escapes both.
  */
 export default function Sheet({ open, title, onClose, children }: SheetProps) {
+  const { t } = useTranslation();
+
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -46,7 +49,7 @@ export default function Sheet({ open, title, onClose, children }: SheetProps) {
             type="button"
             className="btn-icon"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t('common.close')}
           >
             <Icon name="close" size={20} />
           </button>

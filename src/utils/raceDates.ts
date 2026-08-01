@@ -1,3 +1,5 @@
+import { getActiveLocale } from './locale.ts';
+
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 /**
@@ -48,7 +50,7 @@ export function daysUntil(isoDate: string, from: Date = new Date()): number | nu
 /** 'Saturday 22 August 2026' */
 export function formatLongDate(isoDate: string): string {
   if (!isValidIsoDate(isoDate)) return isoDate;
-  return parseLocalDate(isoDate).toLocaleDateString('en-GB', {
+  return parseLocalDate(isoDate).toLocaleDateString(getActiveLocale(), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -59,7 +61,7 @@ export function formatLongDate(isoDate: string): string {
 /** '22 Aug' */
 export function formatShortDate(isoDate: string): string {
   if (!isValidIsoDate(isoDate)) return isoDate;
-  return parseLocalDate(isoDate).toLocaleDateString('en-GB', {
+  return parseLocalDate(isoDate).toLocaleDateString(getActiveLocale(), {
     day: 'numeric',
     month: 'short',
   });
@@ -68,7 +70,7 @@ export function formatShortDate(isoDate: string): string {
 /** 'Sat 22 Aug' */
 export function formatWeekdayShortDate(isoDate: string): string {
   if (!isValidIsoDate(isoDate)) return isoDate;
-  return parseLocalDate(isoDate).toLocaleDateString('en-GB', {
+  return parseLocalDate(isoDate).toLocaleDateString(getActiveLocale(), {
     weekday: 'short',
     day: 'numeric',
     month: 'short',

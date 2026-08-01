@@ -1,18 +1,35 @@
+import { useTranslation } from 'react-i18next';
+
 import Sheet from '../ui/Sheet.tsx';
 import Icon from '../ui/Icon.tsx';
+import Segmented, { type SegmentedOption } from '../ui/Segmented.tsx';
 import { useRace } from '../../state/RaceStore.tsx';
 import { daysUntil, formatLongDate } from '../../utils/raceDates.ts';
+import {
+  LANGUAGE_NAMES,
+  SUPPORTED_LANGUAGES,
+  activeLanguage,
+  changeLanguage,
+  type Language,
+} from '../../i18n/index.ts';
 
 interface RaceSetupSheetProps {
   open: boolean;
   onClose: () => void;
 }
 
+/** Each language named in itself, so it is readable whichever one is active. */
+const LANGUAGE_OPTIONS: SegmentedOption<Language>[] = SUPPORTED_LANGUAGES.map(
+  (language) => ({ value: language, label: LANGUAGE_NAMES[language] }),
+);
+
 /**
- * Race identity and account settings: what race, when it starts, and which
- * Spotify account the playlists come from. Everything here is persisted.
+ * Race identity, language and account settings: what race, when it starts, which
+ * language the app speaks and which Spotify account the playlists come from.
+ * Everything here is persisted.
  */
 export default function RaceSetupSheet({ open, onClose }: RaceSetupSheetProps) {
+  const { t } = useTranslation();
   const {
     setup,
     updateSetup,
@@ -26,10 +43,10 @@ export default function RaceSetupSheet({ open, onClose }: RaceSetupSheetProps) {
   const days = daysUntil(setup.raceDateIso);
 
   return (
-    <Sheet open={open} title="Race setup" onClose={onClose}>
+    <Sheet open={open} title={t('setup.title')} onClose={onClose}>
       <div className="field">
         <label className="field-label" htmlFor="setup-name">
-          Race
+          {t('setup.raceName')}
         </label>
         <input
           id="setup-name"
@@ -44,7 +61,7 @@ export default function RaceSetupSheet({ open, onClose }: RaceSetupSheetProps) {
       <div className="field-row">
         <div className="field">
           <label className="field-label" htmlFor="setup-date">
-            Race date
+            {t('setup.raceDate')}
           </label>
           <input
             id="setup-date"
@@ -56,7 +73,7 @@ export default function RaceSetupSheet({ open, onClose }: RaceSetupSheetProps) {
         </div>
         <div className="field">
           <label className="field-label" htmlFor="setup-start">
-            Start time
+            {t('setup.startTime')}
           </label>
           <input
             id="setup-start"
@@ -75,14 +92,26 @@ export default function RaceSetupSheet({ open, onClose }: RaceSetupSheetProps) {
         {days !== null && days >= 0 && (
           <>
             {' · '}
-            <strong>{days === 0 ? 'today' : `${days} days to go`}</strong>
+            <strong>
+              {days === 0
+                ? t('setup.today')
+                : t('setup.daysToGo', { count: days })}
+            </strong>
           </>
         )}
-        . The start time is what turns your splits into clock times at each
-        drinks station.
+        {'. '}
+        {t('setup.startTimeNote')}
       </p>
 
-      <div className="section-label">Spotify</div>
+      <div className="section-label">{t('setup.language')}</div>
+      <Segmented
+        options={LANGUAGE_OPTIONS}
+        value={activeLanguage()}
+        onChange={changeLanguage}
+        ariaLabel={t('setup.language')}
+      />
+
+      <div className="section-label">{t('setup.spotify')}</div>
       {isAuthenticated ? (
         <button
           type="button"
@@ -90,7 +119,7 @@ export default function RaceSetupSheet({ open, onClose }: RaceSetupSheetProps) {
           onClick={logout}
         >
           <Icon name="spotify" size={18} />
-          Disconnect Spotify
+          {t('spotify.disconnect')}
         </button>
       ) : (
         <button
@@ -100,14 +129,11 @@ export default function RaceSetupSheet({ open, onClose }: RaceSetupSheetProps) {
           disabled={isRestoringAuth}
         >
           <Icon name="spotify" size={18} />
-          {isRestoringAuth ? 'Checking session…' : 'Connect Spotify'}
+          {isRestoringAuth ? t('spotify.checking') : t('spotify.connect')}
         </button>
       )}
       {authError && <div className="error-text">{authError}</div>}
-      <p className="card-note">
-        Playlist and track data comes from Spotify. Nothing is stored anywhere
-        but your own browser.
-      </p>
+      <p className="card-note">{t('setup.privacyNote')}</p>
     </Sheet>
   );
 }

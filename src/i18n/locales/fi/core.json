@@ -1,0 +1,62 @@
+{
+  "app": {
+    "name": "mara-helper",
+    "finish": "maali"
+  },
+  "nav": {
+    "ariaLabel": "Päävalikko",
+    "route": "Reitti",
+    "pace": "Vauhti",
+    "music": "Musiikki",
+    "fuel": "Ravinto",
+    "plan": "Suunnitelma"
+  },
+  "common": {
+    "close": "Sulje",
+    "cancel": "Peruuta",
+    "delete": "Poista",
+    "save": "Tallenna",
+    "stop": "Keskeytä",
+    "adjust": "Muokkaa",
+    "tryAgain": "Yritä uudelleen",
+    "km": "km",
+    "perKm": "/km",
+    "spm": "askelta/min",
+    "bpm": "BPM",
+    "songCount_one": "{{count}} kappale",
+    "songCount_other": "{{count}} kappaletta",
+    "trackCount_one": "{{count}} kappale",
+    "trackCount_other": "{{count}} kappaletta"
+  },
+  "shell": {
+    "settings": "Kilpailun tiedot",
+    "subtitle": {
+      "noRoute": "{{date}} · ei reittiä",
+      "routeLoaded": "{{distance}} km · {{name}}",
+      "paceAverage": "{{pace}}/km keskivauhti",
+      "noPlaylist": "Ei soittolistaa",
+      "fuel": "{{carbs}} g hiilareita/h · {{fluid}} ml/h",
+      "daysToGo": "{{count}} päivää jäljellä",
+      "tomorrow": "Huomenna",
+      "raceDay": "Kilpailupäivä"
+    }
+  },
+  "setup": {
+    "title": "Kilpailun tiedot",
+    "raceName": "Kilpailun nimi",
+    "raceDate": "Päivämäärä",
+    "startTime": "Lähtöaika",
+    "language": "Kieli",
+    "spotify": "Spotify",
+    "today": "tänään",
+    "daysToGo_one": "{{count}} päivä jäljellä",
+    "daysToGo_other": "{{count}} päivää jäljellä",
+    "startTimeNote": "Lähtöaika muuttaa kilometriaikasi kellonajoiksi jokaisella juomapisteellä.",
+    "privacyNote": "Soittolistat ja kappaletiedot tulevat Spotifysta. Mitään ei tallenneta muualle kuin omaan selaimeesi."
+  },
+  "spotify": {
+    "connect": "Yhdistä Spotify",
+    "disconnect": "Katkaise Spotify-yhteys",
+    "checking": "Tarkistetaan istuntoa…"
+  }
+}

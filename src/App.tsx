@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import './App.css';
 
 import { RaceStoreProvider, useRace } from './state/RaceStore.tsx';
@@ -16,11 +17,13 @@ import PlanScreen from './components/Screens/PlanScreen.tsx';
 
 import { formatPace, formatTotalTime } from './utils/pace.ts';
 import { daysUntil, formatShortDate } from './utils/raceDates.ts';
+import { formatDecimal } from './utils/locale.ts';
 import type { TabId } from './types/index.ts';
 
 const VALID_TABS = new Set<string>(TABS.map((tab) => tab.id));
 
 function Shell() {
+  const { t } = useTranslation();
   const race = useRace();
   const [storedTab, setStoredTab] = usePersistentState<TabId>('tab', 'route');
   const [setupOpen, setSetupOpen] = useState(false);
@@ -36,20 +39,30 @@ function Shell() {
     switch (tab) {
       case 'route':
         return race.hasRoute
-          ? `${race.totalDistanceKm.toFixed(2)} km · ${race.routeName}`
-          : `${formatShortDate(race.setup.raceDateIso)} · no route yet`;
+          ? t('shell.subtitle.routeLoaded', {
+              distance: formatDecimal(race.totalDistanceKm, 2),
+              name: race.routeName,
+            })
+          : t('shell.subtitle.noRoute', {
+              date: formatShortDate(race.setup.raceDateIso),
+            });
       case 'pace':
-        return `${formatPace(race.avgPaceMinPerKm)}/km average`;
+        return t('shell.subtitle.paceAverage', {
+          pace: formatPace(race.avgPaceMinPerKm),
+        });
       case 'music':
-        return race.playlistName ?? 'No playlist yet';
+        return race.playlistName ?? t('shell.subtitle.noPlaylist');
       case 'fuel':
-        return `${race.fuelingPlan.inRace.carbsPerHour} g carbs/h · ${race.fuelingPlan.inRace.fluidMlPerHour} ml/h`;
+        return t('shell.subtitle.fuel', {
+          carbs: race.fuelingPlan.inRace.carbsPerHour,
+          fluid: race.fuelingPlan.inRace.fluidMlPerHour,
+        });
       case 'plan': {
         const days = daysUntil(race.setup.raceDateIso);
         if (days === null) return formatShortDate(race.setup.raceDateIso);
-        if (days > 1) return `${days} days to go`;
-        if (days === 1) return 'Tomorrow';
-        if (days === 0) return 'Race day';
+        if (days > 1) return t('shell.subtitle.daysToGo', { count: days });
+        if (days === 1) return t('shell.subtitle.tomorrow');
+        if (days === 0) return t('shell.subtitle.raceDay');
         return formatShortDate(race.setup.raceDateIso);
       }
     }
@@ -62,10 +75,10 @@ function Shell() {
   return (
     <div className="app-shell">
       <TopBar
-        title={race.setup.raceName || 'mara-helper'}
+        title={race.setup.raceName || t('app.name')}
         subtitle={subtitle}
         metric={formatTotalTime(race.finishSeconds)}
-        metricLabel="finish"
+        metricLabel={t('app.finish')}
         onSettings={openSetup}
       />
 

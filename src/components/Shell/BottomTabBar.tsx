@@ -1,18 +1,20 @@
+import { useTranslation } from 'react-i18next';
+
 import Icon, { type IconName } from '../ui/Icon.tsx';
 import type { TabId } from '../../types/index.ts';
 
 interface TabDefinition {
   id: TabId;
-  label: string;
   icon: IconName;
 }
 
+/** Labels live in the translations; only the identity and icon are static. */
 export const TABS: TabDefinition[] = [
-  { id: 'route', label: 'Route', icon: 'map' },
-  { id: 'pace', label: 'Pace', icon: 'stopwatch' },
-  { id: 'music', label: 'Music', icon: 'music' },
-  { id: 'fuel', label: 'Fuel', icon: 'droplet' },
-  { id: 'plan', label: 'Plan', icon: 'calendar' },
+  { id: 'route', icon: 'map' },
+  { id: 'pace', icon: 'stopwatch' },
+  { id: 'music', icon: 'music' },
+  { id: 'fuel', icon: 'droplet' },
+  { id: 'plan', icon: 'calendar' },
 ];
 
 interface BottomTabBarProps {
@@ -31,8 +33,10 @@ export default function BottomTabBar({
   onChange,
   incomplete = [],
 }: BottomTabBarProps) {
+  const { t } = useTranslation();
+
   return (
-    <nav className="tabbar" aria-label="Main">
+    <nav className="tabbar" aria-label={t('nav.ariaLabel')}>
       {TABS.map((tab) => {
         const isActive = tab.id === active;
         return (
@@ -49,7 +53,7 @@ export default function BottomTabBar({
                 <span className="tabbar-dot" aria-hidden="true" />
               )}
             </span>
-            <span className="tabbar-label">{tab.label}</span>
+            <span className="tabbar-label">{t(`nav.${tab.id}`)}</span>
           </button>
         );
       })}

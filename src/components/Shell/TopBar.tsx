@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+
 import Icon from '../ui/Icon.tsx';
 
 interface TopBarProps {
@@ -20,6 +22,8 @@ export default function TopBar({
   metricLabel,
   onSettings,
 }: TopBarProps) {
+  const { t } = useTranslation();
+
   return (
     <header className="topbar">
       <div className="topbar-titles">
@@ -41,7 +45,7 @@ export default function TopBar({
           type="button"
           className="btn-icon"
           onClick={onSettings}
-          aria-label="Race setup"
+          aria-label={t('shell.settings')}
         >
           <Icon name="calendar" size={20} />
         </button>

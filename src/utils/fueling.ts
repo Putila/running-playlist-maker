@@ -1,3 +1,5 @@
+import { getActiveLocale } from './locale.ts';
+
 /**
  * Sports-nutrition engine for race-day planning: carbohydrate loading in the
  * days before the race, pre-race and in-race hydration, and in-race fuelling
@@ -375,7 +377,7 @@ function shiftDays(date: Date, days: number): Date {
 function formatDayLabel(date: Date | null, daysBefore: number): string {
   const suffix = `${daysBefore} ${daysBefore === 1 ? 'day' : 'days'} out`;
   if (!date) return suffix;
-  const formatted = date.toLocaleDateString('en-GB', {
+  const formatted = date.toLocaleDateString(getActiveLocale(), {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
