@@ -638,6 +638,102 @@ export async function reorderPlaylistOnSpotify(
 }
 
 // ---------------------------------------------------------------------------
+// Playlist creation
+// ---------------------------------------------------------------------------
+
+export interface CreatedPlaylist {
+  id: string;
+  name: string;
+  /** Link to open it in a Spotify client. */
+  externalUrl: string;
+}
+
+/** Spotify's documented ceiling for one add-items request. */
+export const MAX_URIS_PER_ADD = 100;
+
+/**
+ * Create an empty playlist for the signed-in user.
+ *
+ * Uses `POST /v1/me/playlists` (operationId create-playlist), verified against
+ * the OpenAPI schema on 2026-08-01. Note that the older
+ * `POST /v1/users/{user_id}/playlists` is marked `deprecated: true` and points
+ * here instead — and using it would also have meant calling `GET /v1/me` for the
+ * user id, which the schema gates behind `user-read-private`/`user-read-email`.
+ * This endpoint needs neither, so no extra scope is requested.
+ *
+ * Private by default: a generated mix should not appear on someone's profile
+ * unless they ask for it.
+ */
+export async function createPlaylist(
+  token: string,
+  name: string,
+  options: { description?: string; isPublic?: boolean } = {},
+): Promise<CreatedPlaylist> {
+  const data = await spotifyRequest<{
+    id: string;
+    name: string;
+    external_urls?: { spotify?: string };
+  }>(
+    'https://api.spotify.com/v1/me/playlists',
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        name,
+        public: options.isPublic ?? false,
+        ...(options.description ? { description: options.description } : {}),
+      }),
+    },
+    'create playlist',
+  );
+
+  return {
+    id: data.id,
+    name: data.name,
+    externalUrl: data.external_urls?.spotify ?? '',
+  };
+}
+
+/**
+ * Append tracks to a playlist.
+ *
+ * Uses `POST /v1/playlists/{id}/items` (operationId add-items-to-playlist),
+ * verified 2026-08-01; the `/tracks` variant is deprecated. The schema caps one
+ * request at 100 URIs, so this batches — and sends the batches in sequence,
+ * because they append and firing them in parallel would scramble the order.
+ *
+ * `onProgress` reports URIs added so far, for a long mix.
+ */
+export async function addTracksToPlaylist(
+  token: string,
+  playlistId: string,
+  uris: string[],
+  onProgress?: (added: number, total: number) => void,
+): Promise<void> {
+  for (let start = 0; start < uris.length; start += MAX_URIS_PER_ADD) {
+    const batch = uris.slice(start, start + MAX_URIS_PER_ADD);
+
+    await spotifyRequest<{ snapshot_id: string }>(
+      `https://api.spotify.com/v1/playlists/${playlistId}/items`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ uris: batch }),
+      },
+      'add tracks to playlist',
+    );
+
+    onProgress?.(Math.min(start + batch.length, uris.length), uris.length);
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Search
 // ---------------------------------------------------------------------------
 

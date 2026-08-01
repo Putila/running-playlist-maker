@@ -570,3 +570,167 @@
   gap: var(--sp-2);
   margin-top: var(--sp-3);
 }
+
+/* =========================================================================
+   Mix by BPM
+   ========================================================================= */
+
+.mix-head {
+  padding: var(--sp-4) var(--sp-4) var(--sp-3);
+  margin-bottom: 0;
+}
+
+/* Inside a .card-flush, which has no padding of its own. */
+.mix-pad {
+  padding: 0 var(--sp-4) var(--sp-3);
+}
+
+.mix-sources {
+  display: flex;
+  flex-direction: column;
+}
+
+.mix-source {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: var(--tap);
+  padding: var(--sp-2) var(--sp-4);
+  text-align: left;
+  color: var(--text);
+  border-top: 1px solid var(--border);
+  transition: background 0.12s;
+}
+
+.mix-sources li:first-child .mix-source {
+  border-top: none;
+}
+
+.mix-source-on {
+  background: var(--spotify-soft);
+}
+
+/* A real checkbox would be a 13px target; this is the row's affordance. */
+.mix-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--r-sm);
+  border: 1.5px solid var(--border-strong);
+  color: var(--text-on-song);
+}
+
+.mix-check-on {
+  background: var(--spotify);
+  border-color: var(--spotify);
+}
+
+.mix-range-card,
+.mix-build {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.mix-range-card .card-header,
+.mix-build .card-header {
+  margin-bottom: 0;
+}
+
+.mix-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.mix-toggle input {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  margin: 0;
+  accent-color: var(--spotify);
+}
+
+.mix-toggle-hint {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+  line-height: 1.5;
+  margin-top: 2px;
+}
+
+.mix-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+
+.mix-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: var(--sp-3) var(--sp-1);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  text-align: center;
+}
+
+.mix-stat-value {
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.mix-stat-value-match {
+  color: var(--spotify);
+}
+
+.mix-stat-label {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-faint);
+  line-height: 1.3;
+}
+
+.mix-preview {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  overflow: hidden;
+}
+
+.mix-preview-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--surface-2);
+  font-size: var(--fs-sm);
+}
+
+.mix-preview-row + .mix-preview-row {
+  border-top: 1px solid var(--border);
+}
+
+.mix-preview-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.mix-preview-artist {
+  color: var(--text-muted);
+}
+
+.mix-gap,
+.mix-created {
+  margin-top: var(--sp-1);
+}

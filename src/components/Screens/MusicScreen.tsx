@@ -1,7 +1,9 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 
 import Icon from '../ui/Icon.tsx';
+import Segmented, { type SegmentedOption } from '../ui/Segmented.tsx';
 import PlaylistBrowser from '../Playlist/PlaylistBrowser.tsx';
+import PlaylistMixer from '../Playlist/PlaylistMixer.tsx';
 import SongList from '../Playlist/SongList.tsx';
 import SongSearch from '../Playlist/SongSearch.tsx';
 import TempoCard from '../Playlist/TempoCard.tsx';
@@ -16,6 +18,13 @@ import { useRace, type SyncStatus } from '../../state/RaceStore.tsx';
 import { formatTotalTime } from '../../utils/pace.ts';
 import { formatDurationWords } from '../../utils/raceDates.ts';
 import './MusicScreen.css';
+
+type MusicView = 'playlist' | 'mix';
+
+const MUSIC_VIEWS: SegmentedOption<MusicView>[] = [
+  { value: 'playlist', label: 'Playlist', icon: 'list' },
+  { value: 'mix', label: 'Mix by BPM', icon: 'activity' },
+];
 
 const SYNC_LABEL: Record<SyncStatus, string> = {
   idle: 'Save order to Spotify',
@@ -140,6 +149,7 @@ export default function MusicScreen() {
     cadenceTargetForPace,
   } = useRace();
 
+  const [view, setView] = useState<MusicView>('playlist');
   const bpmAnalysis = useBpmAnalysis(songs);
 
   const tempos = useMemo(
@@ -205,10 +215,35 @@ export default function MusicScreen() {
     );
   }
 
+  const viewSwitch = (
+    <Segmented
+      options={MUSIC_VIEWS}
+      value={view}
+      onChange={setView}
+      ariaLabel="Music view"
+    />
+  );
+
+  // --- The mixer, which needs no imported playlist ----------------------
+  if (view === 'mix') {
+    return (
+      <div className="music-screen">
+        {viewSwitch}
+        <PlaylistMixer
+          token={token}
+          cadenceTarget={cadenceTarget}
+          finishSeconds={finishSeconds}
+        />
+        <SpotifyAttribution />
+      </div>
+    );
+  }
+
   // --- State B: connected, nothing imported yet -------------------------
   if (songs.length === 0) {
     return (
       <div className="music-screen">
+        {viewSwitch}
         <PlaylistBrowser token={token} onSelectPlaylist={selectPlaylist} />
         <SpotifyAttribution />
       </div>
@@ -218,6 +253,7 @@ export default function MusicScreen() {
   // --- State C: a playlist to work on ----------------------------------
   return (
     <div className="music-screen">
+      {viewSwitch}
       <section className="card">
         <div className="card-header">
           <h2 className="card-title truncate">
