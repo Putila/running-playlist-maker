@@ -74,6 +74,21 @@ export interface FuelSettings {
   carbGramsPerServing: number;
 }
 
+/**
+ * Inputs behind the cadence and music-tempo targets.
+ *
+ * Kept separate from FuelSettings even though both describe the athlete: height
+ * does not enter any fuelling calculation, so putting it on the Fuel sheet would
+ * be a control that changes nothing on the screen it sits on.
+ */
+export interface CadenceSettings {
+  heightCm: number;
+  /** A reading off a running watch, or null to use the height estimate. */
+  measuredStepsPerMinute: number | null;
+  /** The pace that reading was taken at, in minutes per km. */
+  measuredAtPaceMinPerKm: number;
+}
+
 export type GoalEventType = '5k' | '10k' | 'half_marathon' | 'marathon';
 
 export interface CoachInput {

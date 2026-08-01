@@ -35,10 +35,12 @@ import {
   type StationTiming,
 } from '../utils/raceSchedule.ts';
 import { reorderPlaylistOnSpotify, SpotifyApiError } from '../utils/spotify.ts';
+import { cadenceTargetFor, type CadenceTarget } from '../utils/cadence.ts';
 
 import type { GpxWaypoint } from '../utils/gpx.ts';
 import type { RouteData } from '../services/storage.ts';
 import type {
+  CadenceSettings,
   FuelSettings,
   KilometerSegment,
   PaceEntry,
@@ -66,6 +68,12 @@ const DEFAULT_FUEL: FuelSettings = {
   sweatRateLPerH: null,
   sweatSodiumMgPerL: 900,
   carbGramsPerServing: 25,
+};
+
+const DEFAULT_CADENCE: CadenceSettings = {
+  heightCm: 178,
+  measuredStepsPerMinute: null,
+  measuredAtPaceMinPerKm: 5.5,
 };
 
 export type SyncStatus = 'idle' | 'syncing' | 'success' | 'error';
@@ -134,6 +142,14 @@ interface RaceStoreValue {
   updateFuel: (patch: Partial<FuelSettings>) => void;
   fuelingPlan: FuelingPlan;
   fuelSchedule: ScheduledFuelItem[];
+
+  // --- Cadence ---
+  cadence: CadenceSettings;
+  updateCadence: (patch: Partial<CadenceSettings>) => void;
+  /** Step rate and BPM windows for the plan's average pace. */
+  cadenceTarget: CadenceTarget;
+  /** The same for one kilometre's pace, since paces vary through a race. */
+  cadenceTargetForPace: (paceMinPerKm: number) => CadenceTarget;
 }
 
 const RaceStoreContext = createContext<RaceStoreValue | null>(null);
@@ -476,6 +492,39 @@ export function RaceStoreProvider({ children }: { children: ReactNode }) {
     [setSetup],
   );
 
+  // --- Cadence ------------------------------------------------------------
+  const [cadence, setCadence] = usePersistentState<CadenceSettings>(
+    'cadence',
+    DEFAULT_CADENCE,
+  );
+
+  const updateCadence = useCallback(
+    (patch: Partial<CadenceSettings>) => {
+      setCadence((previous) => ({ ...previous, ...patch }));
+    },
+    [setCadence],
+  );
+
+  const cadenceTargetForPace = useCallback(
+    (paceMinPerKm: number) =>
+      cadenceTargetFor(
+        paceMinPerKm,
+        cadence.heightCm,
+        cadence.measuredStepsPerMinute === null
+          ? null
+          : {
+              measuredStepsPerMinute: cadence.measuredStepsPerMinute,
+              atPaceMinPerKm: cadence.measuredAtPaceMinPerKm,
+            },
+      ),
+    [cadence],
+  );
+
+  const cadenceTarget = useMemo(
+    () => cadenceTargetForPace(avgPaceMinPerKm),
+    [cadenceTargetForPace, avgPaceMinPerKm],
+  );
+
   const fuelingPlan = useMemo(
     () =>
       buildFuelingPlan({
@@ -581,6 +630,11 @@ export function RaceStoreProvider({ children }: { children: ReactNode }) {
       updateFuel,
       fuelingPlan,
       fuelSchedule,
+
+      cadence,
+      updateCadence,
+      cadenceTarget,
+      cadenceTargetForPace,
     }),
     [
       routeName,
@@ -636,6 +690,10 @@ export function RaceStoreProvider({ children }: { children: ReactNode }) {
       updateFuel,
       fuelingPlan,
       fuelSchedule,
+      cadence,
+      updateCadence,
+      cadenceTarget,
+      cadenceTargetForPace,
     ],
   );
 

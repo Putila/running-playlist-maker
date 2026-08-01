@@ -198,9 +198,22 @@
 }
 
 .pace-split-pace {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
   font-size: var(--fs-sm);
   font-weight: 650;
+  line-height: 1.2;
   text-align: right;
+}
+
+/* Target step rate under the pace, in the same sub-line idiom as the partial
+   final kilometre. Deliberately quiet: it is context, not a headline. */
+.pace-split-spm {
+  font-size: 9px;
+  font-weight: 500;
+  color: var(--text-faint);
+  white-space: nowrap;
 }
 
 .pace-split-time {
@@ -541,6 +554,99 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--accent);
+}
+
+/* =========================================================================
+   Cadence and music tempo
+   ========================================================================= */
+
+.cadence-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.cadence-card .card-header {
+  margin-bottom: 0;
+  align-items: center;
+}
+
+.cadence-headline {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-3);
+}
+
+.cadence-value {
+  font-size: var(--fs-2xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--accent);
+  line-height: 1;
+}
+
+.cadence-unit {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+
+.cadence-unit-sub {
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+}
+
+.cadence-windows {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  overflow: hidden;
+}
+
+.cadence-window {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  background: var(--surface-2);
+}
+
+.cadence-window + .cadence-window {
+  border-top: 1px solid var(--border);
+}
+
+.cadence-window-label {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--fs-sm);
+}
+
+.cadence-window-hint {
+  font-size: var(--fs-xs);
+  color: var(--text-faint);
+}
+
+.cadence-window-value {
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  color: var(--spotify);
+  flex-shrink: 0;
+}
+
+/* The honesty note, which has to stay legible rather than fade away. */
+.cadence-caveat {
+  display: flex;
+  gap: var(--sp-2);
+  font-size: var(--fs-xs);
+}
+
+.cadence-caveat-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--text-faint);
 }
 
 /* =========================================================================

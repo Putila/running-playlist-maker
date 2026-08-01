@@ -12,6 +12,7 @@ import {
   TARGET_MIN_SECONDS,
   TARGET_STEP_SECONDS,
 } from './targetPresets.ts';
+import CadenceCard from './CadenceCard.tsx';
 import FlatPaceCard from './FlatPaceCard.tsx';
 import SplitsList from './SplitsList.tsx';
 import StrategyPicker from './StrategyPicker.tsx';
@@ -106,6 +107,9 @@ export default function PacePlan() {
       </div>
 
       <StrategyPicker />
+      {/* Before the splits, because those rows carry a bare "170 spm" that this
+          card is what explains. */}
+      <CadenceCard />
       <SplitsList />
       <FlatPaceCard />
     </>

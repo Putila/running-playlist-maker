@@ -28,7 +28,13 @@ const FAST_TOLERANCE_MIN_PER_KM = 0.5 / 60;
  * no table cell to click into.
  */
 export default function SplitsList() {
-  const { paces, planningDistanceKm, timeTable, avgPaceMinPerKm } = useRace();
+  const {
+    paces,
+    planningDistanceKm,
+    timeTable,
+    avgPaceMinPerKm,
+    cadenceTargetForPace,
+  } = useRace();
   const [editingKmIndex, setEditingKmIndex] = useState<number | null>(null);
 
   const rows = useMemo(
@@ -46,6 +52,11 @@ export default function SplitsList() {
     rows.find((row) => row.kmIndex === editingKmIndex) ?? null;
 
   const range = slowest - fastest;
+
+  // Only worth a line per row when the plan varies: on an even split every
+  // kilometre would print the same number 22 times, which is noise. The cadence
+  // card below states the single figure in that case.
+  const showStepsPerMinute = range > FAST_TOLERANCE_MIN_PER_KM;
 
   if (rows.length === 0) {
     return (
@@ -111,6 +122,11 @@ export default function SplitsList() {
                 </span>
                 <span className="pace-split-pace num">
                   {formatPace(row.paceMinPerKm)}
+                  {showStepsPerMinute && (
+                    <span className="pace-split-spm">
+                      {cadenceTargetForPace(row.paceMinPerKm).stepsPerMinute} spm
+                    </span>
+                  )}
                 </span>
                 <span className="pace-split-time num">
                   {formatElapsedClock(row.cumulativeSeconds)}

@@ -71,6 +71,57 @@ test.describe('Pace tab', () => {
     await expect(page.locator('.topbar-metric-value')).toHaveText('1:50:15');
   });
 
+  test('the cadence card gives a step rate and both BPM windows', async ({
+    page,
+  }) => {
+    await loadExampleRoute(page);
+    await tabs(page).getByRole('button', { name: 'Pace' }).click();
+
+    const card = page.locator('.cadence-card');
+    // 1:52:30 over 21.42 km is 5:15/km, which at the default 178 cm models to
+    // 171 spm: one beat per step is 167-175, half time is 84-88.
+    await expect(card.locator('.cadence-value')).toHaveText('171');
+    await expect(card).toContainText('167–175 BPM');
+    await expect(card).toContainText('84–88 BPM');
+    // The benefit must not be oversold.
+    await expect(card).toContainText(/evidence that it makes you faster is weak/i);
+  });
+
+  test('a measured cadence overrides the height estimate', async ({ page }) => {
+    await loadExampleRoute(page);
+    await tabs(page).getByRole('button', { name: 'Pace' }).click();
+
+    const card = page.locator('.cadence-card');
+    await expect(card.locator('.cadence-value')).toHaveText('171');
+
+    await card.getByRole('button', { name: 'Adjust' }).click();
+    await page.getByRole('tab', { name: 'From my watch' }).click();
+    await page.getByLabel(/Cadence \(steps per minute\)/).fill('182');
+    await page.getByRole('button', { name: 'Close' }).click();
+
+    // Seeded at the current race pace, so the measurement reads back exactly.
+    await expect(card.locator('.cadence-value')).toHaveText('182');
+    await expect(card).toContainText('measured 182 spm');
+  });
+
+  test('splits carry a step rate only when the plan actually varies', async ({
+    page,
+  }) => {
+    await loadExampleRoute(page);
+    await tabs(page).getByRole('button', { name: 'Pace' }).click();
+
+    // An even split would print the same number on every row, so it is omitted.
+    await expect(page.locator('.pace-split-spm')).toHaveCount(0);
+
+    await page.getByRole('button', { name: /Negative Split/ }).click();
+    const rates = page.locator('.pace-split-spm');
+    expect(await rates.count()).toBeGreaterThan(1);
+    // Faster later kilometres mean a higher turnover at the end than the start.
+    const first = Number((await rates.first().textContent())?.replace(/\D/g, ''));
+    const last = Number((await rates.last().textContent())?.replace(/\D/g, ''));
+    expect(last).toBeGreaterThan(first);
+  });
+
   test('compare shows three scenarios with signed deltas', async ({ page }) => {
     await loadExampleRoute(page);
     await tabs(page).getByRole('button', { name: 'Pace' }).click();
