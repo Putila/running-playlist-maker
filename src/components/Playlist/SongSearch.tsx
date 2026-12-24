@@ -76,15 +76,22 @@ export default function SongSearch({
 
   const debouncedQuery = useDebounce(query.trim(), DEBOUNCE_MS);
 
-  // State that follows the query is reset while rendering, not in the effect.
-  const [seenQuery, setSeenQuery] = useState(debouncedQuery);
-  if (debouncedQuery !== seenQuery) {
-    setSeenQuery(debouncedQuery);
-    // A new query has unchecked tempos, so an inherited filter would hide every
-    // result and look like "nothing found".
-    setInSyncOnly(false);
+  // State that follows the request is reset while rendering, not in the effect.
+  // These are the effect's dependencies, so every refetch starts clean.
+  const [seen, setSeen] = useState({ token, debouncedQuery, t });
+  if (
+    debouncedQuery !== seen.debouncedQuery ||
+    token !== seen.token ||
+    t !== seen.t
+  ) {
+    setSeen({ token, debouncedQuery, t });
     setError(null);
     setLoading(debouncedQuery !== '');
+    if (debouncedQuery !== seen.debouncedQuery) {
+      // A new query has unchecked tempos, so an inherited filter would hide
+      // every result and look like "nothing found".
+      setInSyncOnly(false);
+    }
     if (!debouncedQuery) {
       setResults([]);
       setSearched(false);
