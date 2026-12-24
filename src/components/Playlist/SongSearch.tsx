@@ -76,23 +76,25 @@ export default function SongSearch({
 
   const debouncedQuery = useDebounce(query.trim(), DEBOUNCE_MS);
 
-  useEffect(() => {
-    if (!debouncedQuery) {
-      setResults([]);
-      setError(null);
-      setSearched(false);
-      setLoading(false);
-      setInSyncOnly(false);
-      return;
-    }
-
+  // State that follows the query is reset while rendering, not in the effect.
+  const [seenQuery, setSeenQuery] = useState(debouncedQuery);
+  if (debouncedQuery !== seenQuery) {
+    setSeenQuery(debouncedQuery);
     // A new query has unchecked tempos, so an inherited filter would hide every
     // result and look like "nothing found".
     setInSyncOnly(false);
+    setError(null);
+    setLoading(debouncedQuery !== '');
+    if (!debouncedQuery) {
+      setResults([]);
+      setSearched(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!debouncedQuery) return;
 
     let cancelled = false;
-    setLoading(true);
-    setError(null);
 
     searchTracks(token, debouncedQuery, RESULT_LIMIT)
       .then((songs) => {

@@ -70,7 +70,11 @@ export function useBpmAnalysis(
 
   // Anything already resolved in a previous session shows up immediately, with
   // no network at all.
-  useEffect(() => {
+  // Keyed on the content, so a caller passing a fresh array does not loop.
+  const isrcKey = isrcs.join();
+  const [seenKey, setSeenKey] = useState('');
+  if (isrcKey !== seenKey) {
+    setSeenKey(isrcKey);
     setResults((previous) => {
       const next = { ...previous };
       let changed = false;
@@ -84,7 +88,7 @@ export function useBpmAnalysis(
       }
       return changed ? next : previous;
     });
-  }, [isrcs]);
+  }
 
   useEffect(
     () => () => {

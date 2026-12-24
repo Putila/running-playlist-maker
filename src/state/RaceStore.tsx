@@ -18,7 +18,6 @@ import { getStrategyById } from '../utils/pacingStrategies.ts';
 import { splitIntoKilometerSegments, computeSongPlacements } from '../utils/songPlacement.ts';
 import {
   buildTimeTable,
-  distanceToTime,
   totalTimeFromTable,
   type TimeTableEntry,
 } from '../utils/timing.ts';
@@ -715,10 +714,4 @@ export function useRace(): RaceStoreValue {
     throw new Error('useRace must be used inside a RaceStoreProvider');
   }
   return value;
-}
-
-/** Elapsed race time in seconds at a distance in meters. */
-export function useElapsedAt(distanceMeters: number): number {
-  const { timeTable } = useRace();
-  return distanceToTime(distanceMeters, timeTable);
 }

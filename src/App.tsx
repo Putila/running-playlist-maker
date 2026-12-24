@@ -7,7 +7,8 @@ import { usePersistentState } from './hooks/usePersistentState.ts';
 import { useBpmProgress } from './hooks/useBpmProgress.ts';
 
 import TopBar from './components/Shell/TopBar.tsx';
-import BottomTabBar, { TABS } from './components/Shell/BottomTabBar.tsx';
+import BottomTabBar from './components/Shell/BottomTabBar.tsx';
+import { TABS } from './components/Shell/tabs.ts';
 import RaceSetupSheet from './components/Shell/RaceSetupSheet.tsx';
 import SettingsSheet from './components/Shell/SettingsSheet.tsx';
 

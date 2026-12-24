@@ -1,21 +1,8 @@
 import { useTranslation } from 'react-i18next';
 
-import Icon, { type IconName } from '../ui/Icon.tsx';
+import Icon from '../ui/Icon.tsx';
+import { TABS } from './tabs.ts';
 import type { TabId } from '../../types/index.ts';
-
-interface TabDefinition {
-  id: TabId;
-  icon: IconName;
-}
-
-/** Labels live in the translations; only the identity and icon are static. */
-export const TABS: TabDefinition[] = [
-  { id: 'route', icon: 'map' },
-  { id: 'pace', icon: 'stopwatch' },
-  { id: 'music', icon: 'music' },
-  { id: 'fuel', icon: 'droplet' },
-  { id: 'plan', icon: 'calendar' },
-];
 
 interface BottomTabBarProps {
   active: TabId;

@@ -37,7 +37,9 @@ export function usePersistentState<T>(
 ): [T, (value: T | ((previous: T) => T)) => void] {
   const [value, setValue] = useState<T>(() => read(key, initial));
   const keyRef = useRef(key);
-  keyRef.current = key;
+  useEffect(() => {
+    keyRef.current = key;
+  }, [key]);
 
   useEffect(() => {
     try {

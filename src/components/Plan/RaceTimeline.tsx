@@ -82,7 +82,7 @@ function trimKm(km: number): string {
  * nodes of their own: thirty of them would bury the six things that actually
  * need a decision, so each node carries whatever is playing when you reach it.
  */
-export function buildTimelineNodes(
+function buildTimelineNodes(
   input: RaceTimelineInput,
   t: TFunction,
 ): TimelineNode[] {
@@ -162,7 +162,7 @@ export function buildTimelineNodes(
 }
 
 /** Group nodes into 5 km blocks so the list stays navigable by thumb. */
-export function groupIntoBlocks(
+function groupIntoBlocks(
   nodes: TimelineNode[],
   totalMeters: number,
 ): TimelineBlock[] {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 
 import { clampNumber } from './fuelFormat.ts';
 
@@ -31,13 +31,15 @@ export default function NumberField({
   onChange,
 }: NumberFieldProps) {
   const [draft, setDraft] = useState(() => String(value));
-  const focused = useRef(false);
+  const [focused, setFocused] = useState(false);
+  const [seenValue, setSeenValue] = useState(value);
 
   // A value changed elsewhere (a sweat test, another field) has to show up here,
   // but never while the field is being typed into.
-  useEffect(() => {
-    if (!focused.current) setDraft(String(value));
-  }, [value]);
+  if (value !== seenValue) {
+    setSeenValue(value);
+    if (!focused) setDraft(String(value));
+  }
 
   const parse = (raw: string): number | null => {
     if (raw.trim() === '') return null;
@@ -52,7 +54,7 @@ export default function NumberField({
   };
 
   const handleBlur = (raw: string) => {
-    focused.current = false;
+    setFocused(false);
     const parsed = parse(raw);
     setDraft(String(parsed === null ? value : clampNumber(parsed, min, max)));
   };
@@ -72,7 +74,7 @@ export default function NumberField({
         step={step}
         value={draft}
         onFocus={() => {
-          focused.current = true;
+          setFocused(true);
         }}
         onChange={(event) => handleChange(event.target.value)}
         onBlur={(event) => handleBlur(event.target.value)}
