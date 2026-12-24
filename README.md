@@ -1,4 +1,4 @@
-# mara-helper
+# running-playlist-maker (the app is called mara-helper)
 
 A phone-first race planner for a half marathon or marathon. Built around the
 **Helsinki Half Marathon, 22 August 2026**, but it works for any race you have a
@@ -183,3 +183,9 @@ mode work without a second set of rules.
 - [`docs/v1.1-plan.md`](docs/v1.1-plan.md), [`docs/v2.0-plan.md`](docs/v2.0-plan.md) — earlier plans
 - [`docs/bpm-cadence-plan.md`](docs/bpm-cadence-plan.md) — research behind BPM / cadence matching
 - [`docs/next-steps.md`](docs/next-steps.md) — what shipped, the accuracy gate, and what deliberately did not
+
+## Licence
+
+MIT, see [`LICENSE`](LICENSE). One dependency is not: `react-leaflet` is under the Hippocratic License 2.1.
+
+Written with AI coding agents under my direction and review.
