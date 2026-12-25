@@ -4,6 +4,8 @@ A phone-first race planner for a half marathon or marathon. Built around the
 **Helsinki Half Marathon, 22 August 2026**, but it works for any race you have a
 GPX file for.
 
+The example route, [`examplemaps/helsinkihalf2026.gpx`](examplemaps/helsinkihalf2026.gpx), is the Helsinki Half 2026 course with its drinking and cheering points; the file was made with GPS Visualizer.
+
 Live: <https://mara-helper.web.app>
 
 It answers four questions:
